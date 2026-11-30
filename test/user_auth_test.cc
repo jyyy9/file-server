@@ -32,7 +32,9 @@ static void CreateTable(MysqlPool* pool) {
             username    VARCHAR(64)  NOT NULL UNIQUE,
             password    VARCHAR(128) NOT NULL,
             token       VARCHAR(128) DEFAULT '',
-            create_time DATETIME DEFAULT CURRENT_TIMESTAMP
+            phone       VARCHAR(20)  DEFAULT NULL,
+            create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE KEY uk_phone (phone)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     )";
 
@@ -208,6 +210,32 @@ int main() {
             passed++;
         } else {
             std::cout << "  [失败] 连接未归还" << std::endl;
+            failed++;
+        }
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // 测试 9: 按手机号查找（DAO 层 phone 支持）
+    // ═══════════════════════════════════════════════════════════════
+    std::cout << "\n=== 测试 9: 按手机号查找 ===" << std::endl;
+    {
+        User u("test_phone", "pass123");
+        u.phone = "13800001111";
+        int64_t id = dao.Insert(u);
+        auto found = dao.FindByPhone("13800001111");
+        if (id > 0 && found && found->username == "test_phone" &&
+            found->phone == "13800001111") {
+            std::cout << "  [通过] 按手机号查找到用户" << std::endl;
+            passed++;
+        } else {
+            std::cout << "  [失败] FindByPhone 未正确返回" << std::endl;
+            failed++;
+        }
+        if (dao.FindByPhone("19999999999") == nullptr) {
+            std::cout << "  [通过] 不存在的手机号返回 nullptr" << std::endl;
+            passed++;
+        } else {
+            std::cout << "  [失败] 不存在的手机号应返回 nullptr" << std::endl;
             failed++;
         }
     }

@@ -23,9 +23,11 @@ CREATE TABLE IF NOT EXISTS `user` (
     `username`    VARCHAR(64)  NOT NULL                COMMENT '用户名，全局唯一',
     `password`    VARCHAR(128) NOT NULL                COMMENT '密码（MD5 摘要，64 位十六进制）',
     `token`       VARCHAR(128) NOT NULL DEFAULT ''     COMMENT '登录令牌，未登录为空串',
+    `phone`       VARCHAR(20)  DEFAULT NULL            COMMENT '手机号，可空（兼容旧用户）',
     `create_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '注册时间',
     PRIMARY KEY (`id`),
-    UNIQUE KEY `uk_username` (`username`)
+    UNIQUE KEY `uk_username` (`username`),
+    UNIQUE KEY `uk_phone` (`phone`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='用户账号表';
 

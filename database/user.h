@@ -13,6 +13,7 @@ struct User {
     std::string username;
     std::string password;       // 暂时明文，后续扩展 hash
     std::string token;
+    std::string phone;
     std::string create_time;
 
     User() = default;

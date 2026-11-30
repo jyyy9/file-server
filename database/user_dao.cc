@@ -26,8 +26,8 @@ int64_t UserDAO::Insert(const User& user) {
 
     // Prepared Statement: 防 SQL 注入
     const char* sql =
-        "INSERT INTO user (username, password, token, create_time) "
-        "VALUES (?, ?, ?, NOW())";
+        "INSERT INTO user (username, password, token, phone, create_time) "
+        "VALUES (?, ?, ?, ?, NOW())";
 
     MYSQL_STMT* stmt = mysql_stmt_init(conn.get());
     if (!stmt) {
@@ -42,7 +42,7 @@ int64_t UserDAO::Insert(const User& user) {
     }
 
     // 绑定参数
-    MYSQL_BIND bind[3];
+    MYSQL_BIND bind[4];
     std::memset(bind, 0, sizeof(bind));
 
     // username
@@ -68,6 +68,15 @@ int64_t UserDAO::Insert(const User& user) {
     bind[2].buffer_length = token_len;
     bind[2].length       = &token_len;
     bind[2].is_null      = nullptr;
+
+    // phone（空串存 NULL，避免唯一索引冲突）
+    bool phone_is_null = user.phone.empty();
+    unsigned long phone_len = user.phone.size();
+    bind[3].buffer_type = MYSQL_TYPE_STRING;
+    bind[3].buffer       = const_cast<char*>(user.phone.c_str());
+    bind[3].buffer_length = phone_len;
+    bind[3].length       = &phone_len;
+    bind[3].is_null      = &phone_is_null;
 
     if (mysql_stmt_bind_param(stmt, bind) != 0) {
         LOG_ERROR(std::string("mysql_stmt_bind_param 失败: ") + mysql_stmt_error(stmt));
@@ -183,6 +192,94 @@ UserPtr UserDAO::FindByUsername(const std::string& username) {
     mysql_stmt_free_result(stmt);
     mysql_stmt_close(stmt);
 
+    return user;
+}
+
+// ── 按手机号查找 ─────────────────────────────────────────────────
+UserPtr UserDAO::FindByPhone(const std::string& phone) {
+    auto conn = pool_->GetConnection();
+    if (!conn) return nullptr;
+
+    const char* sql = "SELECT id, username, password, token, phone, create_time "
+                      "FROM user WHERE phone = ?";
+
+    MYSQL_STMT* stmt = mysql_stmt_init(conn.get());
+    if (!stmt) return nullptr;
+
+    if (mysql_stmt_prepare(stmt, sql, std::strlen(sql)) != 0) {
+        mysql_stmt_close(stmt);
+        return nullptr;
+    }
+
+    unsigned long len = phone.size();
+    MYSQL_BIND bind[1];
+    std::memset(bind, 0, sizeof(bind));
+    bind[0].buffer_type = MYSQL_TYPE_STRING;
+    bind[0].buffer       = const_cast<char*>(phone.c_str());
+    bind[0].buffer_length = len;
+    bind[0].length       = &len;
+
+    if (mysql_stmt_bind_param(stmt, bind) != 0 ||
+        mysql_stmt_execute(stmt) != 0) {
+        mysql_stmt_close(stmt);
+        return nullptr;
+    }
+
+    int64_t id = 0;
+    char name_buf[65] = {0};
+    char pass_buf[129] = {0};
+    char token_buf[129] = {0};
+    char phone_buf[21] = {0};
+    char time_buf[32] = {0};
+    unsigned long name_len, pass_len, token_len, phone_len, time_len;
+
+    MYSQL_BIND result[6];
+    std::memset(result, 0, sizeof(result));
+    result[0].buffer_type = MYSQL_TYPE_LONGLONG;
+    result[0].buffer       = &id;
+    result[1].buffer_type = MYSQL_TYPE_STRING;
+    result[1].buffer       = name_buf;
+    result[1].buffer_length = sizeof(name_buf) - 1;
+    result[1].length       = &name_len;
+    result[2].buffer_type = MYSQL_TYPE_STRING;
+    result[2].buffer       = pass_buf;
+    result[2].buffer_length = sizeof(pass_buf) - 1;
+    result[2].length       = &pass_len;
+    result[3].buffer_type = MYSQL_TYPE_STRING;
+    result[3].buffer       = token_buf;
+    result[3].buffer_length = sizeof(token_buf) - 1;
+    result[3].length       = &token_len;
+    result[4].buffer_type = MYSQL_TYPE_STRING;
+    result[4].buffer       = phone_buf;
+    result[4].buffer_length = sizeof(phone_buf) - 1;
+    result[4].length       = &phone_len;
+    result[5].buffer_type = MYSQL_TYPE_STRING;
+    result[5].buffer       = time_buf;
+    result[5].buffer_length = sizeof(time_buf) - 1;
+    result[5].length       = &time_len;
+
+    mysql_stmt_bind_result(stmt, result);
+    mysql_stmt_store_result(stmt);
+
+    UserPtr user;
+    if (mysql_stmt_fetch(stmt) == 0) {
+        name_buf[name_len] = '\0';
+        pass_buf[pass_len] = '\0';
+        token_buf[token_len] = '\0';
+        phone_buf[phone_len] = '\0';
+        time_buf[time_len] = '\0';
+
+        user = std::make_shared<User>();
+        user->id = id;
+        user->username = name_buf;
+        user->password = pass_buf;
+        user->token = token_buf;
+        user->phone = phone_buf;
+        user->create_time = time_buf;
+    }
+
+    mysql_stmt_free_result(stmt);
+    mysql_stmt_close(stmt);
     return user;
 }
 

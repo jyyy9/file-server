@@ -32,6 +32,9 @@ public:
     // 按用户名查找
     UserPtr FindByUsername(const std::string& username);
 
+    // 按手机号查找
+    UserPtr FindByPhone(const std::string& phone);
+
     // 按ID查找
     UserPtr FindById(int64_t id);
 
