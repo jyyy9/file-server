@@ -242,7 +242,11 @@ env | grep FS_
 ./client/fileserver_client <服务器IP> <端口>
 ```
 
-### 微服务模式 (4进程, 需 ZooKeeper)
+### 微服务模式 (4进程, 推荐装 ZooKeeper)
+
+> ZooKeeper 可选：未安装时，网关和各微服务启动会尝试连接 127.0.0.1:2181，
+> 超时（约 10 秒）后降级为硬编码地址（UserService=9001 / FileService=9002 /
+> StorageService=9003），本地测试仍可跑通，但没有服务发现和负载均衡。
 
 ```bash
 # 启动 ZK
