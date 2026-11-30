@@ -241,11 +241,25 @@ bool FileService::Delete(int64_t file_id, int64_t user_id) {
     auto info = file_dao_->FindById(file_id);
     if (!info || info->user_id != user_id) return false;
 
+    // 只软删除（status=2），保留磁盘数据供回收站恢复
     file_dao_->SoftDelete(file_id);
-    storage_->DeleteFile(info->filepath);
 
-    LOG_INFO("文件已删除: id=" + std::to_string(file_id)
+    LOG_INFO("文件已移入回收站: id=" + std::to_string(file_id)
              + ", path=" + info->filepath);
+    return true;
+}
+
+// ── 回收站：列出已删除文件 ─────────────────────────────────────────
+std::vector<database::FileInfoPtr> FileService::ListDeleted(int64_t user_id) {
+    return file_dao_->FindDeletedByUserId(user_id);
+}
+
+// ── 回收站：恢复文件 ──────────────────────────────────────────────
+bool FileService::Restore(int64_t file_id, int64_t user_id) {
+    auto info = file_dao_->FindById(file_id);
+    if (!info || info->user_id != user_id) return false;
+    file_dao_->UpdateStatus(file_id, 1);  // status 2 → 1（完成）
+    LOG_INFO("文件已恢复: id=" + std::to_string(file_id));
     return true;
 }
 

@@ -20,6 +20,18 @@ export async function remove(token, fileId, opts) {
   return true;
 }
 
+export async function listDeleted(token, opts) {
+  const r = await call({ cmd: 'list_deleted', token }, Buffer.alloc(0), opts);
+  if (r.code !== 0) throw new Error('list deleted failed: ' + r.code);
+  return r.data.files || [];
+}
+
+export async function restore(token, fileId, opts) {
+  const r = await call({ cmd: 'restore', token, file_id: fileId }, Buffer.alloc(0), opts);
+  if (r.code !== 0) throw new Error('restore failed: ' + r.code);
+  return true;
+}
+
 export async function upload(token, filename, buffer, opts) {
   const filesize = buffer.length;
   const checksum = md5(buffer);

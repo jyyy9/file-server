@@ -203,6 +203,27 @@ int main() {
                   : MakeResponse(req, -1, "删除失败");
     });
 
+    router.Register("list_deleted", [&](const protocol::Message& req) {
+        int64_t uid = GetUserIdFromToken(GetToken(req), &user_svc);
+        if (uid <= 0) return MakeResponse(req, -1, "认证失败");
+        auto files = file_svc.ListDeleted(uid);
+        nlohmann::json arr = nlohmann::json::array();
+        for (auto& f : files) {
+            arr.push_back({{"id", f->id}, {"filename", f->filename},
+                           {"filesize", f->filesize}, {"create_time", f->create_time}});
+        }
+        return MakeResponse(req, 0, "ok", {{"files", arr}});
+    });
+
+    router.Register("restore", [&](const protocol::Message& req) {
+        int64_t uid = GetUserIdFromToken(GetToken(req), &user_svc);
+        if (uid <= 0) return MakeResponse(req, -1, "认证失败");
+        auto j = req.GetJson();
+        bool ok = file_svc.Restore(j["file_id"], uid);
+        return ok ? MakeResponse(req, 0, "恢复成功")
+                  : MakeResponse(req, -1, "恢复失败");
+    });
+
     // ── 网络层 ──────────────────────────────────────────────────
     muduo::net::EventLoop loop;
     g_loop = &loop;

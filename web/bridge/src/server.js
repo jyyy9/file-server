@@ -5,7 +5,7 @@ import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { call } from './backend.js';
 import { create, verify } from './sms.js';
-import { list, remove, upload, download } from './files.js';
+import { list, remove, upload, download, listDeleted, restore } from './files.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.resolve(__dirname, '../../frontend/dist');
@@ -129,6 +129,21 @@ export function start({ host = '127.0.0.1', port = 8081, backendHost = '127.0.0.
         if (!token) return;
         const fileId = Number(pathname.split('/').pop());
         await remove(token, fileId, backendOpts);
+        return send(res, { code: 0 });
+      }
+
+      if (req.method === 'GET' && pathname === '/api/recycle') {
+        const token = requireToken(req, res);
+        if (!token) return;
+        const files = await listDeleted(token, backendOpts);
+        return send(res, { code: 0, files });
+      }
+
+      if (req.method === 'POST' && pathname.startsWith('/api/restore/')) {
+        const token = requireToken(req, res);
+        if (!token) return;
+        const fileId = Number(pathname.split('/').pop());
+        await restore(token, fileId, backendOpts);
         return send(res, { code: 0 });
       }
 

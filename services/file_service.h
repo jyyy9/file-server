@@ -84,6 +84,10 @@ public:
     // ── 删除 ─────────────────────────────────────────────────────
     bool Delete(int64_t file_id, int64_t user_id);
 
+    // ── 回收站 ─────────────────────────────────────────────────────
+    std::vector<database::FileInfoPtr> ListDeleted(int64_t user_id);
+    bool Restore(int64_t file_id, int64_t user_id);
+
 private:
     static std::string SanitizeFilename(const std::string& filename);
     static std::string GenerateFilepath(int64_t user_id,

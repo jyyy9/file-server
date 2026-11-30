@@ -140,6 +140,25 @@ int main() {
         return r;
     });
 
+    server.RegisterMethod("ListDeleted", [&](const nlohmann::json& args) {
+        auto files = file_svc.ListDeleted(args["user_id"]);
+        nlohmann::json r, arr = nlohmann::json::array();
+        for (auto& f : files) {
+            arr.push_back({{"id",f->id},{"filename",f->filename},
+                           {"filesize",f->filesize},{"create_time", f->create_time}});
+        }
+        r["code"] = 0;
+        r["files"] = arr;
+        return r;
+    });
+
+    server.RegisterMethod("Restore", [&](const nlohmann::json& args) {
+        bool ok = file_svc.Restore(args["file_id"], args["user_id"]);
+        nlohmann::json r;
+        r["code"] = ok ? 0 : -1;
+        return r;
+    });
+
     server.Start();
 
     // ── ZooKeeper 注册 ──────────────────────────────────────────

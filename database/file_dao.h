@@ -33,6 +33,9 @@ public:
     // 查询用户的所有文件 (不含已删除)
     std::vector<FileInfoPtr> FindByUserId(int64_t user_id);
 
+    // 查询用户已删除的文件 (回收站, status = 2)
+    std::vector<FileInfoPtr> FindDeletedByUserId(int64_t user_id);
+
     // 更新上传进度
     bool UpdateUploadSize(int64_t file_id, int64_t upload_size);
 

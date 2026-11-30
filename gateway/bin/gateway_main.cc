@@ -270,6 +270,23 @@ int main() {
                             r.value("msg", ""), r);
     });
 
+    router.Register("list_deleted", [&](const protocol::Message& req) {
+        auto j = req.GetJson();
+        int64_t uid = VerifyToken(sd, j.value("token", ""));
+        if (uid <= 0) return MakeResponse(req, -1, "认证失败");
+        auto r = CallRpc(sd, "FileService", "ListDeleted", {{"user_id",uid}});
+        return MakeResponse(req, r.value("code", -1), r.value("msg", ""), r);
+    });
+
+    router.Register("restore", [&](const protocol::Message& req) {
+        auto j = req.GetJson();
+        int64_t uid = VerifyToken(sd, j.value("token", ""));
+        if (uid <= 0) return MakeResponse(req, -1, "认证失败");
+        auto r = CallRpc(sd, "FileService", "Restore",
+                          {{"file_id",j["file_id"]},{"user_id",uid}});
+        return MakeResponse(req, r.value("code", -1), r.value("msg", ""), r);
+    });
+
     // ── 网络层 ──────────────────────────────────────────────────
     muduo::net::EventLoop loop;
     g_loop = &loop;

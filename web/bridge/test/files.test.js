@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { call } from '../src/backend.js';
-import { upload, download, list, remove } from '../src/files.js';
+import { upload, download, list, remove, listDeleted, restore } from '../src/files.js';
 
 const sha256 = (b) => crypto.createHash('sha256').update(b).digest('hex');
 
@@ -39,4 +39,22 @@ test('中文文件名上传后 list 保留中文', async () => {
   await upload(token, '中文测试.txt', Buffer.from('hello 中文'));
   const files = await list(token);
   assert.ok(files.some((f) => f.filename === '中文测试.txt'), 'list 应保留中文文件名');
+});
+
+test('回收站：删除后可见，恢复后回列表', async () => {
+  const username = 'bridge_rc_' + Date.now();
+  const phone = '135' + String(Date.now()).slice(-8);
+  await call({ cmd: 'register', username, password: 'pass123', phone });
+  const login = await call({ cmd: 'login', username, password: 'pass123' });
+  const token = login.data.token;
+
+  const fileId = await upload(token, '回收站测试.txt', Buffer.from('recycle me'));
+  await remove(token, fileId);
+
+  const del = await listDeleted(token);
+  assert.ok(del.some((f) => f.id === fileId), '回收站应包含删除的文件');
+
+  await restore(token, fileId);
+  const files = await list(token);
+  assert.ok(files.some((f) => f.id === fileId), '恢复后应回到文件列表');
 });
