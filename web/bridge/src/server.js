@@ -1,9 +1,14 @@
 // HTTP REST 服务：认证 API + 静态托管（静态托管在 Task 8 之后接入）
 import http from 'node:http';
-import { pathToFileURL } from 'node:url';
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 import { call } from './backend.js';
 import { create, verify } from './sms.js';
 import { list, remove, upload, download } from './files.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const DIST_DIR = path.resolve(__dirname, '../../frontend/dist');
 
 function readJson(req) {
   return new Promise((resolve, reject) => {
@@ -99,6 +104,30 @@ export function start({ host = '127.0.0.1', port = 8081, backendHost = '127.0.0.
         const fileId = Number(pathname.split('/').pop());
         await remove(getToken(req), fileId, backendOpts);
         return send(res, { code: 0 });
+      }
+
+      // 静态托管前端构建产物（生产模式）
+      if (req.method === 'GET' && !pathname.startsWith('/api/')) {
+        let filePath = path.join(DIST_DIR, pathname === '/' ? 'index.html' : pathname);
+        try {
+          if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+            filePath = path.join(DIST_DIR, 'index.html');
+          }
+          const content = fs.readFileSync(filePath);
+          const ext = path.extname(filePath);
+          const mime = {
+            '.html': 'text/html; charset=utf-8',
+            '.js': 'text/javascript',
+            '.css': 'text/css',
+            '.svg': 'image/svg+xml',
+            '.png': 'image/png',
+            '.ico': 'image/x-icon',
+          }[ext] || 'application/octet-stream';
+          res.writeHead(200, { 'Content-Type': mime });
+          return res.end(content);
+        } catch {
+          return send(res, { code: -1, msg: 'not found' });
+        }
       }
 
       send(res, { code: -1, msg: 'not found' });
