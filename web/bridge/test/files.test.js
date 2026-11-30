@@ -28,3 +28,15 @@ test('upload/download roundtrip 10MiB 随机二进制 + list + delete', async ()
   await remove(token, fileId);
   await assert.rejects(() => download(token, fileId), '删除后下载应失败');
 });
+
+test('中文文件名上传后 list 保留中文', async () => {
+  const username = 'bridge_cn_' + Date.now();
+  const phone = '136' + String(Date.now()).slice(-8);
+  await call({ cmd: 'register', username, password: 'pass123', phone });
+  const login = await call({ cmd: 'login', username, password: 'pass123' });
+  const token = login.data.token;
+
+  await upload(token, '中文测试.txt', Buffer.from('hello 中文'));
+  const files = await list(token);
+  assert.ok(files.some((f) => f.filename === '中文测试.txt'), 'list 应保留中文文件名');
+});

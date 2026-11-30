@@ -37,9 +37,11 @@ std::string FileService::SanitizeFilename(const std::string& filename) {
     }
 
     // 3. 移除控制字符和危险字符
+    // 注意：必须按 unsigned char 比较，否则 UTF-8 中文等非 ASCII 字节
+    // （有符号 char 为负）会被误判为控制字符而删除。
     result.erase(std::remove_if(result.begin(), result.end(),
         [](char c) {
-            return c < 0x20          // 控制字符
+            return static_cast<unsigned char>(c) < 0x20   // 控制字符
                 || c == '/' || c == '\\'
                 || c == ':' || c == '*'
                 || c == '?' || c == '"'

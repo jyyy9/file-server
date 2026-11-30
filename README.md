@@ -170,6 +170,14 @@ mysql -h 127.0.0.1 -u root -p < database/schema.sql
 mysql -h 127.0.0.1 -u root -p -D fileserver -e "SHOW TABLES;"
 ```
 
+> **已有数据库升级**：`schema.sql` 的 `CREATE TABLE IF NOT EXISTS` 不会给已存在的 `user` 表加新列。旧库升级需手动执行：
+> ```sql
+> ALTER TABLE user ADD COLUMN phone VARCHAR(20) DEFAULT NULL;
+> ALTER TABLE user ADD UNIQUE KEY uk_phone (phone);
+> ```
+>
+> **安全注意**：`login_phone` 路由信任桥接层已完成短信验证（当前短信为模拟，验证码打印在桥接日志）。C++ 网关若直接暴露到公网，任何人可调用 `login_phone` 拿到任意已注册手机号的 token。生产环境请把网关绑到 `127.0.0.1`（只经桥接访问）或加共享密钥。
+
 表结构定义见 [database/schema.sql](database/schema.sql)：
 
 | 表 | 说明 |

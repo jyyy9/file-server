@@ -30,6 +30,24 @@ function getToken(req) {
   return String(req.headers['x-token'] || '');
 }
 
+function requireToken(req, res) {
+  const token = getToken(req);
+  if (!token) {
+    res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ code: -1, msg: '未登录或登录已过期' }));
+    return null;
+  }
+  return token;
+}
+
+function decodeFilename(header) {
+  try {
+    return decodeURIComponent(String(header || 'unnamed'));
+  } catch {
+    return 'unnamed';
+  }
+}
+
 function readRaw(req, limit = 1024 * 1024 * 1024) {
   return new Promise((resolve, reject) => {
     const chunks = [];
@@ -79,30 +97,38 @@ export function start({ host = '127.0.0.1', port = 8081, backendHost = '127.0.0.
       }
 
       if (req.method === 'GET' && pathname === '/api/files') {
-        const files = await list(getToken(req), backendOpts);
+        const token = requireToken(req, res);
+        if (!token) return;
+        const files = await list(token, backendOpts);
         return send(res, { code: 0, files });
       }
 
       if (req.method === 'POST' && pathname === '/api/upload') {
-        const filename = String(req.headers['x-filename'] || 'unnamed');
+        const token = requireToken(req, res);
+        if (!token) return;
+        const filename = decodeFilename(req.headers['x-filename']);
         const body = await readRaw(req);
-        const fileId = await upload(getToken(req), filename, body, backendOpts);
+        const fileId = await upload(token, filename, body, backendOpts);
         return send(res, { code: 0, file_id: fileId });
       }
 
       if (req.method === 'GET' && pathname.startsWith('/api/download/')) {
+        const token = requireToken(req, res);
+        if (!token) return;
         const fileId = Number(pathname.split('/').pop());
-        const out = await download(getToken(req), fileId, backendOpts);
+        const out = await download(token, fileId, backendOpts);
         res.writeHead(200, {
           'Content-Type': 'application/octet-stream',
-          'Content-Disposition': `attachment; filename="${encodeURIComponent(out.filename)}"`,
+          'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(out.filename)}`,
         });
         return res.end(out.buffer);
       }
 
       if (req.method === 'DELETE' && pathname.startsWith('/api/files/')) {
+        const token = requireToken(req, res);
+        if (!token) return;
         const fileId = Number(pathname.split('/').pop());
-        await remove(getToken(req), fileId, backendOpts);
+        await remove(token, fileId, backendOpts);
         return send(res, { code: 0 });
       }
 

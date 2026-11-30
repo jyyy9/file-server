@@ -16,8 +16,17 @@ export default function Main({ go }) {
   const [error, setError] = useState('')
   const fileInput = useRef(null)
 
+  const handleError = (e) => {
+    if (e && e.status === 401) {
+      clearToken()
+      go('welcome')
+    } else {
+      setError(e && e.message ? e.message : String(e))
+    }
+  }
+
   const refresh = async () => {
-    try { setFiles(await listFiles()) } catch (e) { setError(e.message) }
+    try { setFiles(await listFiles()) } catch (e) { handleError(e) }
   }
   useEffect(() => { refresh() }, [])
 
@@ -31,14 +40,16 @@ export default function Main({ go }) {
       setUploading(null)
       refresh()
     } catch (err) {
-      setError(err.message)
+      handleError(err)
       setUploading(null)
     }
     e.target.value = ''
   }
 
-  const handleDownload = (f) => downloadFile(f.id, f.filename).catch((e) => setError(e.message))
-  const handleRemove = async (f) => { await removeFile(f.id); refresh() }
+  const handleDownload = (f) => downloadFile(f.id, f.filename).catch(handleError)
+  const handleRemove = async (f) => {
+    try { await removeFile(f.id); refresh() } catch (e) { handleError(e) }
+  }
   const logout = () => { clearToken(); go('welcome') }
 
   return (

@@ -14,12 +14,20 @@ export function clearToken() {
 async function request(path, options = {}) {
   const headers = { ...(options.headers || {}), 'x-token': getToken() };
   const res = await fetch(BASE + path, { ...options, headers });
-  if (res.ok) {
-    const ct = res.headers.get('content-type') || '';
-    if (ct.includes('application/json')) return res.json();
-    return res;
+  if (res.status === 401) {
+    clearToken();
+    const err = new Error('未登录或登录已过期');
+    err.status = 401;
+    throw err;
   }
-  throw new Error('HTTP ' + res.status);
+  if (!res.ok) {
+    const err = new Error('HTTP ' + res.status);
+    err.status = res.status;
+    throw err;
+  }
+  const ct = res.headers.get('content-type') || '';
+  if (ct.includes('application/json')) return res.json();
+  return res;
 }
 
 function postJson(path, body) {
@@ -45,10 +53,12 @@ export function register(phone, username, password) {
 
 export async function listFiles() {
   const r = await request('/files');
+  if (r.code !== 0) throw new Error(r.msg || '获取文件列表失败');
   return r.files || [];
 }
-export function removeFile(id) {
-  return request('/files/' + id, { method: 'DELETE' });
+export async function removeFile(id) {
+  const r = await request('/files/' + id, { method: 'DELETE' });
+  if (r.code !== 0) throw new Error(r.msg || '删除失败');
 }
 
 // 上传：用 XMLHttpRequest 以便监听 upload.onprogress 显示进度
@@ -57,21 +67,48 @@ export function upload(file, onProgress) {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', BASE + '/upload');
     xhr.setRequestHeader('x-token', getToken());
-    xhr.setRequestHeader('x-filename', file.name);
+    xhr.setRequestHeader('x-filename', encodeURIComponent(file.name));
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable && onProgress) onProgress(e.loaded, e.total);
     };
     xhr.onload = () => {
-      try { resolve(JSON.parse(xhr.responseText)); } catch (e) { reject(e); }
+      try {
+        const r = JSON.parse(xhr.responseText);
+        if (xhr.status === 401) {
+          clearToken();
+          const err = new Error('未登录或登录已过期');
+          err.status = 401;
+          reject(err);
+          return;
+        }
+        if (r.code !== 0) {
+          reject(new Error(r.msg || '上传失败'));
+          return;
+        }
+        resolve(r);
+      } catch (e) {
+        reject(e);
+      }
     };
-    xhr.onerror = () => reject(new Error('upload error'));
+    xhr.onerror = () => reject(new Error('上传失败'));
     xhr.send(file);
   });
 }
 
-// 下载：fetch 二进制后触发浏览器保存
+// 下载：fetch 二进制后触发浏览器保存；错误响应（JSON）会抛错而非保存
 export async function downloadFile(id, filename) {
   const res = await fetch(BASE + '/download/' + id, { headers: { 'x-token': getToken() } });
+  if (res.status === 401) {
+    clearToken();
+    const err = new Error('未登录或登录已过期');
+    err.status = 401;
+    throw err;
+  }
+  const ct = res.headers.get('content-type') || '';
+  if (ct.includes('application/json')) {
+    const r = await res.json();
+    throw new Error(r.msg || '下载失败');
+  }
   if (!res.ok) throw new Error('HTTP ' + res.status);
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);

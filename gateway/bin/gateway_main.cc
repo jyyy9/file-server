@@ -164,6 +164,8 @@ int main() {
                             r.value("msg", ""), r);
     });
 
+    // 手机号登录：信任桥接层已完成短信验证（短信为模拟，验证码打印在桥接日志）。
+    // 注意：此路由无密码，若网关直接暴露公网，任何人可绕过验证码登录任意已注册手机号。
     router.Register("login_phone", [&](const protocol::Message& req) {
         auto j = req.GetJson();
         auto r = CallRpc(sd, "UserService", "LoginByPhone", j);
