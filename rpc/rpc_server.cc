@@ -38,6 +38,10 @@ void RpcServer::RegisterBinaryMethod(const std::string& name, const BinaryRpcMet
     binary_methods_[name] = method;
 }
 
+void RpcServer::RegisterBinaryResultMethod(const std::string& name, const BinaryResultRpcMethod& method) {
+    binary_result_methods_[name] = method;
+}
+
 void RpcServer::Start() {
     server_.start();
     LOG_INFO("RpcServer 启动: " + service_name_);
@@ -77,9 +81,19 @@ void RpcServer::OnMessage(const muduo::net::TcpConnectionPtr& conn,
         // 投递到 Worker 线程池执行
         worker_pool_.Submit([this, conn, method, msg]() {
             nlohmann::json result;
+            std::string result_binary;
             auto it = methods_.find(method);
             auto binary_it = binary_methods_.find(method);
-            if (binary_it != binary_methods_.end()) {
+            auto binary_result_it = binary_result_methods_.find(method);
+            if (binary_result_it != binary_result_methods_.end()) {
+                try {
+                    auto pr = binary_result_it->second(msg.GetJson());
+                    result = std::move(pr.first);
+                    result_binary = std::move(pr.second);
+                } catch (const std::exception& e) {
+                    result = {{"code", -1}, {"msg", e.what()}};
+                }
+            } else if (binary_it != binary_methods_.end()) {
                 try {
                     result = binary_it->second(msg.GetJson(), msg.binary_data);
                 } catch (const std::exception& e) {
@@ -102,6 +116,7 @@ void RpcServer::OnMessage(const muduo::net::TcpConnectionPtr& conn,
             resp.header.msg_type   = static_cast<uint32_t>(protocol::MessageType::kResponse);
             resp.header.request_id = msg.header.request_id;
             resp.SetJson(result);
+            resp.binary_data = result_binary;
 
             std::string wire = protocol::Encoder::Encode(resp);
             if (conn->connected()) {

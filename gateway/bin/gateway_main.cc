@@ -85,6 +85,31 @@ static nlohmann::json CallRpc(ServiceDiscovery& sd,
     return result;
 }
 
+// ── 调用远程 RPC（返回 JSON + 二进制，用于下载）────────────────────
+static std::pair<nlohmann::json, std::string> CallRpcBinary(ServiceDiscovery& sd,
+                                const std::string& service,
+                                const std::string& method,
+                                const nlohmann::json& args,
+                                const std::string& binary = "") {
+    std::string addr;
+    if (service == "UserService")    addr = sd.GetUserService();
+    else if (service == "FileService") addr = sd.GetFileService();
+    else addr = sd.GetStorageService();
+
+    auto endpoint = ParseAddr(addr);
+    const auto& host = endpoint.first;
+    const int port = endpoint.second;
+
+    rpc::RpcClient client;
+    if (!client.Connect(host, port)) {
+        return {nlohmann::json{{"code", -1}, {"msg", "无法连接 " + service + " at " + addr}}, std::string()};
+    }
+
+    auto result = client.CallBinary(method, args, 5000, binary);
+    client.Disconnect();
+    return result;
+}
+
 // ── 辅助 ─────────────────────────────────────────────────────────
 static protocol::Message MakeResponse(const protocol::Message& req,
                                        int code, const std::string& msg,
@@ -206,10 +231,16 @@ int main() {
         auto j = req.GetJson();
         int64_t uid = VerifyToken(sd, j.value("token", ""));
         if (uid <= 0) return MakeResponse(req, -1, "认证失败");
-        auto r = CallRpc(sd, "StorageService", "ReadChunk",
-                          {{"filepath",j.value("filepath","")},
-                           {"offset",j["offset"]},{"size",j["size"]}});
-        return MakeResponse(req, 0, "ok", r, r.value("data",""));
+        // 用 file_id 从 FileService 解析 filepath，再交给 StorageService 读取
+        auto info = CallRpc(sd, "FileService", "GetFileInfo", {{"file_id", j["file_id"]}});
+        if (info.value("code", -1) != 0)
+            return MakeResponse(req, info.value("code", -1), info.value("msg", "文件不存在"));
+        auto r = CallRpcBinary(sd, "StorageService", "ReadChunk",
+                               {{"filepath", info["filepath"]},
+                                {"offset",j["offset"]},{"size",j["size"]}});
+        if (r.first.value("code", -1) != 0)
+            return MakeResponse(req, r.first.value("code", -1), r.first.value("msg", "读取失败"));
+        return MakeResponse(req, 0, "ok", r.first, r.second);
     });
 
     router.Register("list", [&](const protocol::Message& req) {

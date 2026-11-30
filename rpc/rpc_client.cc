@@ -47,22 +47,22 @@ void RpcClient::OnMessage(const TcpConnectionPtr&,
                            muduo::net::Buffer* buf, muduo::Timestamp) {
     auto msgs = decoder_.Feed(buf->retrieveAllAsString());
     for (auto& msg : msgs) {
-        ResolvePending(msg.header.request_id, msg.GetJson());
+        ResolvePending(msg.header.request_id, msg.GetJson(), msg.binary_data);
     }
 }
 
 uint32_t RpcClient::NextId() { return next_id_.fetch_add(1); }
 
-void RpcClient::SetPending(uint32_t id, std::promise<nlohmann::json>* p) {
+void RpcClient::SetPending(uint32_t id, std::promise<std::pair<nlohmann::json, std::string>>* p) {
     std::lock_guard<std::mutex> lock(pending_mutex_);
     pending_[id] = p;
 }
 
-void RpcClient::ResolvePending(uint32_t id, const nlohmann::json& r) {
+void RpcClient::ResolvePending(uint32_t id, const nlohmann::json& r, const std::string& binary) {
     std::lock_guard<std::mutex> lock(pending_mutex_);
     auto it = pending_.find(id);
     if (it != pending_.end()) {
-        it->second->set_value(r);
+        it->second->set_value({r, binary});
         pending_.erase(it);
     }
 }
@@ -71,7 +71,14 @@ void RpcClient::ResolvePending(uint32_t id, const nlohmann::json& r) {
 nlohmann::json RpcClient::Call(const std::string& method,
                                   const nlohmann::json& args,
                                   int timeout_ms, const std::string& binary) {
-    if (!connection_) return {{"code", -1}, {"msg", "未连接"}};
+    return CallBinary(method, args, timeout_ms, binary).first;
+}
+
+std::pair<nlohmann::json, std::string> RpcClient::CallBinary(const std::string& method,
+                                  const nlohmann::json& args,
+                                  int timeout_ms, const std::string& binary) {
+    if (!connection_)
+        return {nlohmann::json{{"code", -1}, {"msg", "未连接"}}, std::string()};
 
     protocol::Message msg;
     msg.header.msg_type   = static_cast<uint32_t>(protocol::MessageType::kRequest);
@@ -83,7 +90,7 @@ nlohmann::json RpcClient::Call(const std::string& method,
     msg.binary_data = binary;
 
     std::string wire = protocol::Encoder::Encode(msg);
-    std::promise<nlohmann::json> promise;
+    std::promise<std::pair<nlohmann::json, std::string>> promise;
     auto future = promise.get_future();
     SetPending(msg.header.request_id, &promise);
 
@@ -95,7 +102,7 @@ nlohmann::json RpcClient::Call(const std::string& method,
     if (status == std::future_status::timeout) {
         std::lock_guard<std::mutex> lock(pending_mutex_);
         pending_.erase(msg.header.request_id);
-        return {{"code", -3}, {"msg", "RPC超时"}};
+        return {nlohmann::json{{"code", -3}, {"msg", "RPC超时"}}, std::string()};
     }
     return future.get();
 }

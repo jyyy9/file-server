@@ -57,6 +57,11 @@ public:
         const nlohmann::json&, const std::string&)>;
     void RegisterBinaryMethod(const std::string& name, const BinaryRpcMethod& method);
 
+    // 返回 JSON + 二进制数据的方法（响应携带二进制，用于文件下载等场景）
+    using BinaryResultRpcMethod = std::function<std::pair<nlohmann::json, std::string>(
+        const nlohmann::json& args)>;
+    void RegisterBinaryResultMethod(const std::string& name, const BinaryResultRpcMethod& method);
+
     // ── 启动 ─────────────────────────────────────────────────────
     void Start();
 
@@ -73,6 +78,7 @@ private:
     ThreadPool worker_pool_;
     std::unordered_map<std::string, RpcMethod> methods_;
     std::unordered_map<std::string, BinaryRpcMethod> binary_methods_;
+    std::unordered_map<std::string, BinaryResultRpcMethod> binary_result_methods_;
     std::unordered_map<const void*, std::shared_ptr<protocol::Decoder>> decoders_;
     std::mutex decoder_mutex_;
 };

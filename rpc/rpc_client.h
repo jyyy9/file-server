@@ -43,8 +43,14 @@ public:
     void Disconnect();
 
     // ── 调用 ─────────────────────────────────────────────────────
-    // 同步 RPC 调用，阻塞等待响应
+    // 同步 RPC 调用，阻塞等待响应（丢弃响应中的二进制数据）
     nlohmann::json Call(const std::string& method,
+                         const nlohmann::json& args,
+                         int timeout_ms = 5000,
+                         const std::string& binary = "");
+
+    // 同步 RPC 调用，返回 JSON + 二进制数据（用于下载等需要二进制的场景）
+    std::pair<nlohmann::json, std::string> CallBinary(const std::string& method,
                          const nlohmann::json& args,
                          int timeout_ms = 5000,
                          const std::string& binary = "");
@@ -55,8 +61,8 @@ private:
                    muduo::net::Buffer* buf, muduo::Timestamp);
 
     uint32_t NextId();
-    void SetPending(uint32_t id, std::promise<nlohmann::json>* p);
-    void ResolvePending(uint32_t id, const nlohmann::json& result);
+    void SetPending(uint32_t id, std::promise<std::pair<nlohmann::json, std::string>>* p);
+    void ResolvePending(uint32_t id, const nlohmann::json& result, const std::string& binary);
 
     muduo::net::EventLoopThread loop_thread_;
     muduo::net::EventLoop* loop_;
@@ -66,7 +72,7 @@ private:
     std::atomic<bool> connected_{false};
 
     std::mutex pending_mutex_;
-    std::unordered_map<uint32_t, std::promise<nlohmann::json>*> pending_;
+    std::unordered_map<uint32_t, std::promise<std::pair<nlohmann::json, std::string>>*> pending_;
     std::atomic<uint32_t> next_id_{1};
 };
 

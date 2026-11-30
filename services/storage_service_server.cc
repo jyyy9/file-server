@@ -53,16 +53,19 @@ int main() {
         return nlohmann::json{{"code", size >= 0 ? 0 : -1}, {"size", size}};
     });
 
-    server.RegisterMethod("ReadChunk", [&](const nlohmann::json& args) {
-        std::string data = st.ReadChunk(
-            args["filepath"],
-            args["offset"],
-            args.value("size", 0UL));
+    server.RegisterBinaryResultMethod("ReadChunk", [&](const nlohmann::json& args) {
+        const size_t size = args.value("size", 0UL);
+        std::string data = st.ReadChunk(args["filepath"], args["offset"], size);
         nlohmann::json r;
-        r["code"] = 0;
-        r["data"] = data;
-        r["size"] = static_cast<int64_t>(data.size());
-        return r;
+        if (data.empty() && size > 0) {
+            r["code"] = -1;
+            r["msg"] = "文件不存在或已删除";
+            r["size"] = 0;
+        } else {
+            r["code"] = 0;
+            r["size"] = static_cast<int64_t>(data.size());
+        }
+        return std::make_pair(r, data);
     });
 
     server.RegisterMethod("DeleteFile", [&](const nlohmann::json& args) {

@@ -112,6 +112,7 @@ int main() {
             r["filename"] = info->filename;
             r["md5"] = info->md5;
             r["status"] = info->status;
+            r["filepath"] = info->filepath;
         } else {
             r["code"] = -1;
             r["msg"] = "文件不存在";
