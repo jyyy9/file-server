@@ -349,6 +349,55 @@ static void Scenario4_Errors() {
 }
 
 // ═══════════════════════════════════════════════════════════════════
+// 场景 5: 手机号注册/登录 + list 含 create_time
+// ═══════════════════════════════════════════════════════════════════
+static void Scenario5_PhoneLogin() {
+    TEST("场景5: 手机号注册/登录/list含create_time");
+
+    FileClient c;
+    if (!c.Connect(kHost, kPort)) { CHECK(false, "", "连接失败"); return; }
+
+    // 5.1 带手机号注册
+    auto reg = c.SendRequest({
+        {"cmd", "register"},
+        {"username", "int_phone"},
+        {"password", "pass123"},
+        {"phone", "13800009999"}
+    });
+    CHECK(reg.ok() || reg.code == -1, "手机号注册: code=" + std::to_string(reg.code), "注册失败");
+
+    // 5.2 按手机号登录
+    auto login = c.SendRequest({{"cmd", "login_phone"}, {"phone", "13800009999"}});
+    CHECK(login.ok() && login.data.contains("token"),
+          "按手机号登录成功", "登录失败: code=" + std::to_string(login.code));
+    std::string token = login.data.value("token", "");
+    c.SetToken(token);
+
+    // 5.3 上传小文件，list 应返回 create_time
+    std::string f = "/tmp/int_phone_file.dat";
+    {
+        std::ofstream ofs(f, std::ios::binary);
+        std::string s = "hello phone login";
+        ofs.write(s.data(), static_cast<std::streamsize>(s.size()));
+    }
+    auto up = c.UploadFile(token, f);
+    CHECK(up.ok(), "上传小文件成功", "上传失败: " + up.msg);
+
+    auto list = c.SendRequest({{"cmd", "list"}, {"token", token}});
+    bool has_time = false;
+    if (list.ok() && list.data.contains("files") && list.data["files"].is_array()) {
+        for (auto& item : list.data["files"]) {
+            if (item.contains("create_time")) { has_time = true; break; }
+        }
+    }
+    CHECK(list.ok(), "文件列表OK", "列表失败");
+    CHECK(has_time, "list 返回 create_time", "list 未返回 create_time");
+
+    c.Disconnect();
+    std::remove(f.c_str());
+}
+
+// ═══════════════════════════════════════════════════════════════════
 int main(int argc, char* argv[]) {
     if (argc >= 2) kHost = argv[1];
     if (argc >= 3) kPort = std::stoi(argv[2]);
@@ -364,6 +413,7 @@ int main(int argc, char* argv[]) {
     Scenario2_Concurrent();
     Scenario3_Resume();
     Scenario4_Errors();
+    Scenario5_PhoneLogin();
 
     auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::steady_clock::now() - t0).count();

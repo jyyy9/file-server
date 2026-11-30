@@ -91,7 +91,8 @@ int main() {
     router.Register("register", [&](const protocol::Message& req) {
         auto j = req.GetJson();
         std::string token = user_svc.Register(
-            j.value("username", ""), j.value("password", ""));
+            j.value("username", ""), j.value("password", ""),
+            j.value("phone", ""));
         if (token.empty())
             return MakeResponse(req, -1, "注册失败: 用户名已存在或参数错误");
         return MakeResponse(req, 0, "ok", {{"token", token}});
@@ -103,6 +104,14 @@ int main() {
             j.value("username", ""), j.value("password", ""));
         if (token.empty())
             return MakeResponse(req, -1, "登录失败: 用户名或密码错误");
+        return MakeResponse(req, 0, "ok", {{"token", token}});
+    });
+
+    router.Register("login_phone", [&](const protocol::Message& req) {
+        auto j = req.GetJson();
+        std::string token = user_svc.LoginByPhone(j.value("phone", ""));
+        if (token.empty())
+            return MakeResponse(req, -1, "登录失败: 手机号未注册");
         return MakeResponse(req, 0, "ok", {{"token", token}});
     });
 
@@ -177,6 +186,7 @@ int main() {
             item["id"] = f->id; item["filename"] = f->filename;
             item["filesize"] = f->filesize; item["status"] = f->status;
             item["upload_size"] = f->upload_size;
+            item["create_time"] = f->create_time;
             arr.push_back(item);
         }
         return MakeResponse(req, 0, "ok", {{"files", arr}});
