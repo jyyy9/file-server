@@ -3,6 +3,7 @@ import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { call } from './backend.js';
 import { create, verify } from './sms.js';
+import { list, remove, upload, download } from './files.js';
 
 function readJson(req) {
   return new Promise((resolve, reject) => {
@@ -18,6 +19,24 @@ function readJson(req) {
 function send(res, obj) {
   res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(obj));
+}
+
+function getToken(req) {
+  return String(req.headers['x-token'] || '');
+}
+
+function readRaw(req, limit = 1024 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > limit) { req.destroy(); reject(new Error('body too large')); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
 }
 
 export function start({ host = '127.0.0.1', port = 8081, backendHost = '127.0.0.1', backendPort = 8080 } = {}) {
@@ -52,6 +71,34 @@ export function start({ host = '127.0.0.1', port = 8081, backendHost = '127.0.0.
         const r = await call({ cmd: 'login_phone', phone }, Buffer.alloc(0), backendOpts);
         if (r.code !== 0) return send(res, { code: r.code, msg: '手机号未注册' });
         return send(res, { code: 0, token: r.data.token });
+      }
+
+      if (req.method === 'GET' && pathname === '/api/files') {
+        const files = await list(getToken(req), backendOpts);
+        return send(res, { code: 0, files });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/upload') {
+        const filename = String(req.headers['x-filename'] || 'unnamed');
+        const body = await readRaw(req);
+        const fileId = await upload(getToken(req), filename, body, backendOpts);
+        return send(res, { code: 0, file_id: fileId });
+      }
+
+      if (req.method === 'GET' && pathname.startsWith('/api/download/')) {
+        const fileId = Number(pathname.split('/').pop());
+        const out = await download(getToken(req), fileId, backendOpts);
+        res.writeHead(200, {
+          'Content-Type': 'application/octet-stream',
+          'Content-Disposition': `attachment; filename="${encodeURIComponent(out.filename)}"`,
+        });
+        return res.end(out.buffer);
+      }
+
+      if (req.method === 'DELETE' && pathname.startsWith('/api/files/')) {
+        const fileId = Number(pathname.split('/').pop());
+        await remove(getToken(req), fileId, backendOpts);
+        return send(res, { code: 0 });
       }
 
       send(res, { code: -1, msg: 'not found' });
