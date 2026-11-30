@@ -10,6 +10,12 @@ export function setToken(t) {
 export function clearToken() {
   localStorage.removeItem('token');
 }
+export function setUserInfo(info) {
+  localStorage.setItem('userInfo', JSON.stringify(info));
+}
+export function getUserInfo() {
+  try { return JSON.parse(localStorage.getItem('userInfo') || '{}'); } catch { return {}; }
+}
 
 async function request(path, options = {}) {
   const headers = { ...(options.headers || {}), 'x-token': getToken() };
@@ -59,6 +65,15 @@ export async function listFiles() {
 export async function removeFile(id) {
   const r = await request('/files/' + id, { method: 'DELETE' });
   if (r.code !== 0) throw new Error(r.msg || '删除失败');
+}
+export async function listDeletedFiles() {
+  const r = await request('/recycle');
+  if (r.code !== 0) throw new Error(r.msg || '获取回收站失败');
+  return r.files || [];
+}
+export async function restoreFile(id) {
+  const r = await request('/restore/' + id, { method: 'POST' });
+  if (r.code !== 0) throw new Error(r.msg || '恢复失败');
 }
 
 // 上传：用 XMLHttpRequest 以便监听 upload.onprogress 显示进度

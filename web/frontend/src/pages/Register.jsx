@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { register, setToken } from '../api.js'
+import { register, setToken, setUserInfo } from '../api.js'
 
 export default function Register({ onSuccess, go }) {
   const [phone, setPhone] = useState('')
@@ -17,6 +17,7 @@ export default function Register({ onSuccess, go }) {
       const r = await register(phone, username, password)
       if (r.code === 0 && r.token) {
         setToken(r.token)
+        setUserInfo({ username, phone })
         onSuccess()
       } else {
         setError(r.msg || '注册失败')

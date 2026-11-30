@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { loginPhone, loginUser, sendSms, setToken } from '../api.js'
+import { loginPhone, loginUser, sendSms, setToken, setUserInfo } from '../api.js'
 
 export default function LoginModal({ onClose, onSuccess, onGoRegister }) {
   const [tab, setTab] = useState('phone')
@@ -33,6 +33,7 @@ export default function LoginModal({ onClose, onSuccess, onGoRegister }) {
         : await loginUser(username, password)
       if (r.code === 0 && r.token) {
         setToken(r.token)
+        setUserInfo({ username, phone })
         onSuccess()
       } else {
         setError(r.msg || '登录失败')
