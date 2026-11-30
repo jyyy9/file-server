@@ -164,6 +164,13 @@ int main() {
                             r.value("msg", ""), r);
     });
 
+    router.Register("login_phone", [&](const protocol::Message& req) {
+        auto j = req.GetJson();
+        auto r = CallRpc(sd, "UserService", "LoginByPhone", j);
+        return MakeResponse(req, r.value("code", -1),
+                            r.value("msg", ""), r);
+    });
+
     router.Register("upload_start", [&](const protocol::Message& req) {
         auto j = req.GetJson();
         int64_t uid = VerifyToken(sd, j.value("token", ""));

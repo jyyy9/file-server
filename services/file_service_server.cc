@@ -125,7 +125,8 @@ int main() {
         nlohmann::json r, arr = nlohmann::json::array();
         for (auto& f : files) {
             arr.push_back({{"id",f->id},{"filename",f->filename},
-                           {"filesize",f->filesize},{"status",f->status}});
+                           {"filesize",f->filesize},{"status",f->status},
+                           {"create_time", f->create_time}});
         }
         r["code"] = 0;
         r["files"] = arr;
