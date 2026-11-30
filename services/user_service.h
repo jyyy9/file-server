@@ -32,13 +32,18 @@ public:
     // 成功返回 token 字符串，失败返回空
     // 失败原因: 用户名已存在、数据库错误
     std::string Register(const std::string& username,
-                         const std::string& password);
+                         const std::string& password,
+                         const std::string& phone = "");
 
     // ── 登录 ─────────────────────────────────────────────────────
     // 成功返回 token 字符串，失败返回空
     // 失败原因: 用户不存在、密码错误
     std::string Login(const std::string& username,
                       const std::string& password);
+
+    // ── 登录（按手机号）──────────────────────────────────────────
+    // 成功返回 token 字符串，失败返回空（手机号未注册）
+    std::string LoginByPhone(const std::string& phone);
 
     // ── 验证 token ───────────────────────────────────────────────
     // 成功返回 user_id，失败返回 -1

@@ -240,6 +240,45 @@ int main() {
         }
     }
 
+    // ═══════════════════════════════════════════════════════════════
+    // 测试 10: 手机号注册 + 按手机号登录
+    // ═══════════════════════════════════════════════════════════════
+    std::cout << "\n=== 测试 10: 手机号注册 + 按手机号登录 ===" << std::endl;
+    {
+        std::string token = service.Register("test_phone_login", "pass123", "13800002222");
+        if (!token.empty()) {
+            std::cout << "  [通过] 带手机号注册成功" << std::endl;
+            passed++;
+        } else {
+            std::cout << "  [失败] 带手机号注册失败" << std::endl;
+            failed++;
+        }
+
+        std::string login_token = service.LoginByPhone("13800002222");
+        if (!login_token.empty()) {
+            std::cout << "  [通过] 按手机号登录成功" << std::endl;
+            passed++;
+        } else {
+            std::cout << "  [失败] 按手机号登录失败" << std::endl;
+            failed++;
+        }
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // 测试 11: 重复手机号注册（应失败）
+    // ═══════════════════════════════════════════════════════════════
+    std::cout << "\n=== 测试 11: 重复手机号注册 ===" << std::endl;
+    {
+        std::string token = service.Register("test_phone_dup", "pass123", "13800002222");
+        if (token.empty()) {
+            std::cout << "  [通过] 正确拒绝重复手机号" << std::endl;
+            passed++;
+        } else {
+            std::cout << "  [失败] 应该拒绝重复手机号" << std::endl;
+            failed++;
+        }
+    }
+
     // ── 清理 ─────────────────────────────────────────────────────
     Cleanup(&pool);
 

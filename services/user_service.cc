@@ -36,7 +36,8 @@ std::string UserService::GenerateToken() {
 
 // ── 注册 ─────────────────────────────────────────────────────────
 std::string UserService::Register(const std::string& username,
-                                   const std::string& password) {
+                                   const std::string& password,
+                                   const std::string& phone) {
     // 参数校验
     if (username.empty() || password.empty()) {
         LOG_WARNING("注册失败: 用户名或密码为空");
@@ -46,11 +47,20 @@ std::string UserService::Register(const std::string& username,
         LOG_WARNING("注册失败: 用户名或密码过长");
         return "";
     }
+    if (phone.size() > 20) {
+        LOG_WARNING("注册失败: 手机号过长");
+        return "";
+    }
 
     // 检查用户名是否已存在
-    auto existing = dao_->FindByUsername(username);
-    if (existing) {
+    if (dao_->FindByUsername(username)) {
         LOG_WARNING("注册失败: 用户名已存在 - " + username);
+        return "";
+    }
+
+    // 检查手机号是否已存在（非空才查）
+    if (!phone.empty() && dao_->FindByPhone(phone)) {
+        LOG_WARNING("注册失败: 手机号已存在 - " + phone);
         return "";
     }
 
@@ -60,6 +70,7 @@ std::string UserService::Register(const std::string& username,
     // 插入数据库
     database::User user(username, password);
     user.token = token;
+    user.phone = phone;
 
     int64_t id = dao_->Insert(user);
     if (id <= 0) {
@@ -97,6 +108,28 @@ std::string UserService::Login(const std::string& username,
 
     LOG_INFO("用户登录成功: id=" + std::to_string(user->id) + ", username=" + username);
 
+    return token;
+}
+
+// ── 登录（按手机号）──────────────────────────────────────────────
+std::string UserService::LoginByPhone(const std::string& phone) {
+    if (phone.empty()) {
+        return "";
+    }
+
+    auto user = dao_->FindByPhone(phone);
+    if (!user) {
+        LOG_WARNING("登录失败: 手机号未注册 - " + phone);
+        return "";
+    }
+
+    std::string token = GenerateToken();
+    if (!dao_->UpdateToken(user->id, token)) {
+        LOG_ERROR("登录失败: 更新 token 错误");
+        return "";
+    }
+
+    LOG_INFO("手机号登录成功: id=" + std::to_string(user->id) + ", phone=" + phone);
     return token;
 }
 
