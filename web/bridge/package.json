@@ -1,0 +1,9 @@
+{
+  "name": "fileserver-bridge",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "FileServer 浏览器前端桥接服务（二进制协议客户端 + HTTP REST + 模拟短信）",
+  "scripts": {
+    "test": "node --test"
+  }
+}
