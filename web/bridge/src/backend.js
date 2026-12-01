@@ -23,6 +23,9 @@ export function call(meta, binary = Buffer.alloc(0),
     socket.setTimeout(timeout, () => finish(new Error('backend timeout')));
     socket.on('connect', () => socket.write(encode(meta, binary, 1, 1)));
     socket.on('error', (e) => finish(e));
+    // 后端崩溃/主动断开时不会触发 error，必须显式处理，否则调用方永远挂起
+    socket.on('end', () => finish(new Error('backend closed connection before response')));
+    socket.on('close', () => finish(new Error('backend connection closed')));
     socket.on('data', (chunk) => {
       buf = Buffer.concat([buf, chunk]);
       if (buf.length < 24) return;
