@@ -1,0 +1,24 @@
+# Node 桥接服务（HTTP API + 静态托管 + 邮箱验证码 + 限流）
+# 安装：复制到 /etc/systemd/system/fileserver-bridge.service
+[Unit]
+Description=TreeHole FileServer Bridge (Node)
+After=network.target fileserver.service
+
+[Service]
+Type=simple
+User=fileserver
+Group=fileserver
+WorkingDirectory=/opt/fileserver/web/bridge
+EnvironmentFile=/etc/fileserver/env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node src/server.js
+Restart=on-failure
+RestartSec=3
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/var/lib/fileserver
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,26 @@
+# 单体模式后端（Gateway + User/File/Storage 合并为一个进程）
+# 安装：复制到 /etc/systemd/system/fileserver.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now fileserver
+[Unit]
+Description=TreeHole FileServer (monolith)
+After=network.target mysql.service
+
+[Service]
+Type=simple
+User=fileserver
+Group=fileserver
+WorkingDirectory=/opt/fileserver
+EnvironmentFile=/etc/fileserver/env
+ExecStart=/opt/fileserver/bin/fileserver_server
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=65536
+
+# 安全加固
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/var/lib/fileserver
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,33 @@
+# 微服务模式（可选）：一个模板单元，启动 4 个进程
+# 安装：
+#   sudo cp deploy/fileserver-micro.service /etc/systemd/system/fileserver@.service
+#   sudo systemctl enable --now fileserver@user fileserver@file fileserver@storage fileserver@gateway
+# 需要先启动 ZooKeeper（sudo service zookeeper start）
+[Unit]
+Description=TreeHole FileServer microservice (%i)
+After=network.target mysql.service zookeeper.service
+PartOf=fileserver-micro.target
+
+[Service]
+Type=simple
+User=fileserver
+Group=fileserver
+WorkingDirectory=/opt/fileserver
+EnvironmentFile=/etc/fileserver/env
+# %i: user | file | storage | gateway
+ExecStart=/bin/sh -c 'case %i in \
+  user) exec /opt/fileserver/bin/user_service_server ;; \
+  file) exec /opt/fileserver/bin/file_service_server ;; \
+  storage) exec /opt/fileserver/bin/storage_service_server ;; \
+  gateway) exec /opt/fileserver/bin/gateway_server ;; \
+  *) echo "unknown role %i"; exit 1 ;; esac'
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=65536
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/var/lib/fileserver
+
+[Install]
+WantedBy=multi-user.target

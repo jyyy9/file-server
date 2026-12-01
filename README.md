@@ -308,24 +308,27 @@ cd web/frontend && npm install && npm run dev
 
 功能：
 
-- **注册**：手机号 + 短信验证码 + 用户名 + 密码（全必填，手机号 11 位、唯一）
-- **登录**：手机号 + 验证码，或用户名 + 密码；登录后自动以数据库资料为准刷新用户信息
+- **注册**：邮箱 + 邮件验证码 + 用户名 + 密码（全必填，邮箱唯一）
+- **登录**：邮箱 + 验证码，或用户名 + 密码；登录后自动以数据库资料为准刷新用户信息
+- **邮箱验证码**：通过 SMTP（网易 163）真实发送；未配置 SMTP 时回退为打印到桥接日志（本地开发）
 - **文件管理**：分类（图片/视频/文档/其它）、搜索、上传（进度条）、下载、删除
 - **回收站**：软删除（移入回收站，可恢复）与永久删除（删记录 + 删磁盘文件）分离
-- **个人中心**：头像（保存在浏览器本地）、修改用户名、绑定手机号
+- **个人中心**：头像（保存在浏览器本地）、修改用户名、绑定/修改邮箱
 
-> 短信验证码为**模拟实现**：不真正发短信，6 位验证码打印在桥接服务日志里（`[模拟短信] 向 138… 发送验证码: 123456`），演示时查看该终端即可。接入真实短信只需替换 `web/bridge/src/sms.js` 的发送逻辑。
+> 邮箱验证码通过 `nodemailer` + SMTP 发送（默认 163：`smtp.163.com:465`，需在 163 邮箱开启 SMTP 并获取授权码）。
+> 未配置 `SMTP_*` 时，验证码会打印到桥接日志，便于本地开发。
 
 主要 HTTP 接口（桥接层）：
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| POST | `/api/send-sms` | 发送验证码（打印日志） |
-| POST | `/api/register` | 注册（校验验证码） |
-| POST | `/api/login` | 用户名密码登录 |
-| POST | `/api/login-phone` | 手机号验证码登录 |
+| POST | `/api/send-code` | 发送邮箱验证码（限流） |
+| POST | `/api/register` | 注册（邮箱 + 验证码） |
+| POST | `/api/login` | 用户名密码登录（失败 5 次冷却） |
+| POST | `/api/login-email` | 邮箱验证码登录 |
+| POST | `/api/login-phone` | 手机号验证码登录（兼容旧账号） |
 | GET | `/api/profile` | 当前用户资料（依 token） |
-| POST | `/api/update-phone` | 绑定/修改手机号（需验证码） |
+| POST | `/api/update-email` | 绑定/修改邮箱（需验证码） |
 | POST | `/api/update-username` | 修改用户名（数字/字母/下划线） |
 | GET | `/api/files` | 文件列表 |
 | POST | `/api/upload` | 上传文件（`x-filename` 为 URL 编码文件名） |
@@ -338,6 +341,93 @@ cd web/frontend && npm install && npm run dev
 认证方式：登录返回 token，前端存放在 `localStorage`，请求头 `x-token` 传递。
 
 UI 说明：配色为「白底 + 浅蓝 + 深蓝骨架」（`#163A5F` / `#DFF3FF` / `#B8E0F9`），品牌图标为地球（`web/frontend/public/favicon.svg`）。
+
+---
+
+## 云端部署（单机 · HTTP · 无域名）
+
+> 适合演示/面试：外网通过 `http://服务器IP/` 访问。**HTTP 下密码/token 明文传输**，正式使用请加域名与 HTTPS。
+> 安全目标：外部只开 22/80，后端 8080、9001-9003、3306、2181 全部只监听 127.0.0.1。
+
+### 1. 服务器准备（Ubuntu 22.04）
+
+```bash
+sudo apt update && sudo apt install -y build-essential cmake git \
+  libmysqlclient-dev libssl-dev libboost-dev libzookeeper-mt-dev \
+  mysql-server nginx curl
+
+# Node.js ≥ 20.15（可用 NodeSource 源）
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt install -y nodejs
+
+# 运行用户与目录
+sudo useradd -r -m -d /opt/fileserver fileserver || true
+sudo mkdir -p /opt/fileserver/bin /var/lib/fileserver/data /etc/fileserver
+sudo chown -R fileserver:fileserver /opt/fileserver /var/lib/fileserver
+```
+
+### 2. 构建
+
+```bash
+# C++ 后端
+mkdir -p build && cd build && cmake .. -DCMAKE_BUILD_TYPE=Release && make -j
+sudo cp gateway/bin/fileserver_server services/*_service_server /opt/fileserver/bin/
+# （微服务模式另需 gateway_server）
+
+# 前端
+cd web/frontend && npm ci && npm run build
+sudo cp -r dist /opt/fileserver/web/frontend/dist
+
+# 桥接
+cd web/bridge && npm ci --omit=dev
+sudo mkdir -p /opt/fileserver/web/bridge && sudo cp -r src node_modules package.json /opt/fileserver/web/bridge/
+```
+
+### 3. 数据库
+
+```bash
+sudo mysql < database/schema.sql
+sudo mysql -e "CREATE USER 'fileserver'@'127.0.0.1' IDENTIFIED BY '<强密码>';
+               GRANT SELECT,INSERT,UPDATE,DELETE,CREATE,ALTER,INDEX ON fileserver.* TO 'fileserver'@'127.0.0.1';"
+# 确认 MySQL 仅监听本机：/etc/mysql/mysql.conf.d/mysqld.cnf 中 bind-address = 127.0.0.1
+sudo systemctl restart mysql
+```
+
+### 4. 配置环境变量
+
+```bash
+sudo cp deploy/env.example /etc/fileserver/env
+sudo chmod 600 /etc/fileserver/env
+sudo vim /etc/fileserver/env        # 填数据库密码、服务密钥、163 SMTP 授权码
+```
+
+### 5. 启动服务
+
+```bash
+sudo cp deploy/fileserver.service deploy/fileserver-bridge.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now fileserver fileserver-bridge
+systemctl status fileserver fileserver-bridge --no-pager
+```
+
+### 6. nginx
+
+```bash
+sudo cp deploy/nginx.conf /etc/nginx/sites-available/fileserver
+sudo ln -sf /etc/nginx/sites-available/fileserver /etc/nginx/sites-enabled/fileserver
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+### 7. 验收与安全检查
+
+```bash
+curl -I http://127.0.0.1/                       # 200，能看到首页
+ss -tlnp | grep -E ':(8080|9001|9002|9003|3306|2181)'   # 应全部为 127.0.0.1
+# 从公网另一台机器尝试直连 8080 应超时/拒绝
+```
+
+云安全组只放行 **22（SSH）/ 80（HTTP）**。
 
 ---
 
