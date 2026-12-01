@@ -83,7 +83,7 @@ int main() {
     // ═══════════════════════════════════════════════════════════════
     std::cout << "\n=== 测试 1: 注册新用户 ===" << std::endl;
     {
-        std::string token = service.Register("test_alice", "pass123");
+        std::string token = service.Register("test_alice", "pass123", "13800000001");
         if (!token.empty()) {
             std::cout << "  [通过] 注册成功, token=" << token.substr(0, 16) << "..." << std::endl;
             passed++;
@@ -98,7 +98,7 @@ int main() {
     // ═══════════════════════════════════════════════════════════════
     std::cout << "\n=== 测试 2: 重复注册（应失败）===" << std::endl;
     {
-        std::string token = service.Register("test_alice", "other_pass");
+        std::string token = service.Register("test_alice", "other_pass", "13800000002");
         if (token.empty()) {
             std::cout << "  [通过] 正确拒绝重复用户名" << std::endl;
             passed++;
@@ -114,7 +114,7 @@ int main() {
     std::cout << "\n=== 测试 3: 注册第二个用户 ===" << std::endl;
     std::string bob_token;
     {
-        bob_token = service.Register("test_bob", "secret456");
+        bob_token = service.Register("test_bob", "secret456", "13800000003");
         if (!bob_token.empty()) {
             std::cout << "  [通过] 第二个用户注册成功" << std::endl;
             passed++;

@@ -1,7 +1,23 @@
+:root {
+  --navy: #0F2A44;
+  --navy-light: #1A3B60;
+  --navy-rising: #254B82;
+  --gold: #D49A38;
+  --gold-dark: #BC842E;
+  --gold-soft: #E8C06A;
+  --text: #15171A;
+  --text-2: #3A3F44;
+  --text-3: #6B7280;
+  --text-4: #9AA0A6;
+  --line: #ECEEF2;
+  --bg: #FFFFFF;
+  --shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body, #root { min-height: 100vh; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  background: linear-gradient(160deg, #0b1a33 0%, #050a14 70%);
-  color: #e6f1ff;
+  background: var(--bg);
+  color: var(--text);
 }

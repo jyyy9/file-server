@@ -60,7 +60,8 @@ int main() {
         if (!token.empty()) {
             r["token"] = token;
             auto user = user_svc.GetUserByUsername(args.value("username",""));
-            r["has_phone"] = (user && !user->phone.empty()) ? 1 : 0;
+            r["username"] = user ? user->username : args.value("username","");
+            r["phone"] = user ? user->phone : "";
         } else {
             r["msg"] = "登录失败";
         }
@@ -68,11 +69,18 @@ int main() {
     });
 
     server.RegisterMethod("LoginByPhone", [&](const nlohmann::json& args) {
-        std::string token = user_svc.LoginByPhone(args.value("phone",""));
+        std::string phone = args.value("phone","");
+        std::string token = user_svc.LoginByPhone(phone);
         nlohmann::json r;
         r["code"] = token.empty() ? -1 : 0;
-        if (!token.empty()) r["token"] = token;
-        else r["msg"] = "登录失败";
+        if (!token.empty()) {
+            r["token"] = token;
+            r["phone"] = phone;
+            auto user = user_svc.GetUserByPhone(phone);
+            r["username"] = user ? user->username : "";
+        } else {
+            r["msg"] = "手机号未注册，请先注册";
+        }
         return r;
     });
 

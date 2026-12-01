@@ -75,25 +75,26 @@ export function start({ host = '127.0.0.1', port = 8081, backendHost = '127.0.0.
       }
 
       if (req.method === 'POST' && pathname === '/api/register') {
-        const { username, password, phone } = await readJson(req);
+        const { username, password, phone, code } = await readJson(req);
+        if (!verify(phone, code)) return send(res, { code: -1, msg: '验证码错误或已过期' });
         const r = await call({ cmd: 'register', username, password, phone }, Buffer.alloc(0), backendOpts);
-        if (r.code !== 0) return send(res, { code: r.code, msg: '注册失败' });
-        return send(res, { code: 0, token: r.data.token });
+        if (r.code !== 0) return send(res, { code: r.code, msg: r.msg || '注册失败' });
+        return send(res, { code: 0, token: r.data.token, username, phone });
       }
 
       if (req.method === 'POST' && pathname === '/api/login') {
         const { username, password } = await readJson(req);
         const r = await call({ cmd: 'login', username, password }, Buffer.alloc(0), backendOpts);
-        if (r.code !== 0) return send(res, { code: r.code, msg: '登录失败' });
-        return send(res, { code: 0, token: r.data.token, has_phone: r.data.has_phone ? 1 : 0 });
+        if (r.code !== 0) return send(res, { code: r.code, msg: '用户名或密码错误' });
+        return send(res, { code: 0, token: r.data.token, username: r.data.username, phone: r.data.phone });
       }
 
       if (req.method === 'POST' && pathname === '/api/login-phone') {
         const { phone, code } = await readJson(req);
         if (!verify(phone, code)) return send(res, { code: -1, msg: '验证码错误或已过期' });
         const r = await call({ cmd: 'login_phone', phone }, Buffer.alloc(0), backendOpts);
-        if (r.code !== 0) return send(res, { code: r.code, msg: r.msg || '登录失败' });
-        return send(res, { code: 0, token: r.data.token });
+        if (r.code !== 0) return send(res, { code: r.code, msg: r.msg || '手机号未注册，请先注册' });
+        return send(res, { code: 0, token: r.data.token, username: r.data.username, phone: r.data.phone });
       }
 
       if (req.method === 'POST' && pathname === '/api/update-phone') {

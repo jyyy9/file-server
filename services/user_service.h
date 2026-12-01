@@ -58,6 +58,7 @@ public:
     // ── 获取用户信息 ─────────────────────────────────────────────
     database::UserPtr GetUserById(int64_t user_id);
     database::UserPtr GetUserByUsername(const std::string& username);
+    database::UserPtr GetUserByPhone(const std::string& phone);
 
 private:
     // 生成随机 token（时间戳 + 随机数）

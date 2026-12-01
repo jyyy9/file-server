@@ -281,7 +281,7 @@ export default function Profile({ go }) {
         <div className="modal-overlay" onClick={() => setShowVip(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <h2 className="modal-title">升级 VIP</h2>
-            <p style={{ color: '#9fb3d1', lineHeight: 1.7 }}>免费用户容量上限 1GB，升级 VIP 可扩容。<br />（演示项目，VIP 支付功能未接入）</p>
+            <p style={{ color: 'var(--text-3)', lineHeight: 1.7 }}>免费用户容量上限 1GB，升级 VIP 可扩容。<br />（演示项目，VIP 支付功能未接入）</p>
             <button className="btn btn-primary btn-block" onClick={() => setShowVip(false)}>知道了</button>
           </div>
         </div>
@@ -291,7 +291,7 @@ export default function Profile({ go }) {
         <div className="modal-overlay" onClick={() => setFloatMsg('')}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <h2 className="modal-title">提示</h2>
-            <p style={{ color: '#9fb3d1', lineHeight: 1.7 }}>{floatMsg}</p>
+            <p style={{ color: 'var(--text-3)', lineHeight: 1.7 }}>{floatMsg}</p>
             <button className="btn btn-primary btn-block" onClick={() => setFloatMsg('')}>知道了</button>
           </div>
         </div>

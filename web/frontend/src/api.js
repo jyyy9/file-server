@@ -73,8 +73,8 @@ export function loginPhone(phone, code) {
 export function loginUser(username, password) {
   return postJson('/login', { username, password });
 }
-export function register(phone, username, password) {
-  return postJson('/register', { phone, username, password });
+export function register(phone, code, username, password) {
+  return postJson('/register', { phone, code, username, password });
 }
 export function updatePhone(phone, code) {
   return postJson('/update-phone', { phone, code });

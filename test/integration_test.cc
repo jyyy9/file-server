@@ -67,6 +67,21 @@ static void MakeRandomFile(const std::string& path, int64_t size) {
     }
 }
 
+// ── 注册辅助：带合法 11 位手机号（基于用户名生成稳定号码）────────
+static bool RegisterWithPhone(FileClient& c, const std::string& user,
+                              const std::string& pass) {
+    std::hash<std::string> hasher;
+    size_t h = hasher(user);
+    std::string phone = "13";
+    for (int i = 0; i < 9; ++i) {
+        phone += static_cast<char>('0' + (h % 10));
+        h = h / 10 + i * 7 + 1;
+    }
+    auto r = c.SendRequest({{"cmd", "register"}, {"username", user},
+                            {"password", pass}, {"phone", phone}});
+    return r.ok() || r.code == -1;
+}
+
 // ═══════════════════════════════════════════════════════════════════
 // 场景 1: 基础全链路
 // ═══════════════════════════════════════════════════════════════════
@@ -77,7 +92,7 @@ static void Scenario1_FullChain() {
     CHECK(c.Connect(kHost, kPort), "连接成功", "连接失败");
 
     // 1. 注册
-    auto reg = c.Register("int_test_user", "test123");
+    auto reg = c.SendRequest({{"cmd","register"},{"username","int_test_user"},{"password","test123"},{"phone","13100000001"}});
     bool reg_ok = reg.ok() || reg.code == -1;  // -1=已存在也接受
     CHECK(reg_ok, "注册: code=" + std::to_string(reg.code), "注册失败");
 
@@ -180,7 +195,7 @@ static void Scenario2_Concurrent() {
             if (!c.Connect(kHost, kPort)) return;
 
             std::string user = "int_cc_" + std::to_string(i);
-            c.Register(user, "pass");
+            RegisterWithPhone(c, user, "pass");
             auto login = c.Login(user, "pass");
             if (!login.ok()) { c.Disconnect(); return; }
 
@@ -227,7 +242,7 @@ static void Scenario3_Resume() {
     {
         FileClient c;
         if (!c.Connect(kHost, kPort)) { CHECK(false, "", "连接失败"); return; }
-        c.Register("int_resume", "pass");
+        RegisterWithPhone(c, "int_resume", "pass");
         auto login = c.Login("int_resume", "pass");
         CHECK(login.ok(), "登录OK", "登录失败");
 
@@ -313,7 +328,7 @@ static void Scenario4_Errors() {
     {
         FileClient c;
         c.Connect(kHost, kPort);
-        c.Register("int_err_test", "pass");
+        RegisterWithPhone(c, "int_err_test", "pass");
         c.Login("int_err_test", "pass");
         auto dl = c.DownloadFile(c.GetToken(), 99999, "/tmp/no_exist.dat");
         CHECK(!dl.ok(), "下载不存在文件→拒绝(code="+std::to_string(dl.code)+")", "未拒绝");
@@ -325,11 +340,11 @@ static void Scenario4_Errors() {
     {
         FileClient c;
         c.Connect(kHost, kPort);
-        auto r1 = c.Register("int_dup", "pass1");
+        auto r1 = c.SendRequest({{"cmd","register"},{"username","int_dup"},{"password","pass1"},{"phone","13100000002"}});
         c.Disconnect();
         FileClient c2;
         c2.Connect(kHost, kPort);
-        auto r2 = c2.Register("int_dup", "pass2");
+        auto r2 = c2.SendRequest({{"cmd","register"},{"username","int_dup"},{"password","pass2"},{"phone","13100000002"}});
         CHECK(!r2.ok(), "重复注册→拒绝(code="+std::to_string(r2.code)+")", "未拒绝");
         c2.Disconnect();
     }
@@ -338,7 +353,7 @@ static void Scenario4_Errors() {
     {
         FileClient c;
         c.Connect(kHost, kPort);
-        c.Register("int_wrong", "correct");
+        RegisterWithPhone(c, "int_wrong", "correct");
         auto bad = c.Login("int_wrong", "wrong_pass");
         CHECK(!bad.ok(), "错误密码→拒绝(code="+std::to_string(bad.code)+")", "未拒绝");
         // 正确密码

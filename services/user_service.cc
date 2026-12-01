@@ -47,9 +47,16 @@ std::string UserService::Register(const std::string& username,
         LOG_WARNING("注册失败: 用户名或密码过长");
         return "";
     }
-    if (phone.size() > 20) {
-        LOG_WARNING("注册失败: 手机号过长");
+    // 注册必须填写合法的 11 位手机号
+    if (phone.size() != 11) {
+        LOG_WARNING("注册失败: 手机号格式错误 - " + phone);
         return "";
+    }
+    for (char c : phone) {
+        if (c < '0' || c > '9') {
+            LOG_WARNING("注册失败: 手机号含非数字 - " + phone);
+            return "";
+        }
     }
 
     // 检查用户名是否已存在
@@ -119,23 +126,9 @@ std::string UserService::LoginByPhone(const std::string& phone) {
 
     auto user = dao_->FindByPhone(phone);
     if (!user) {
-        // 首次手机号登录：自动注册（随机用户名 + 空密码）
-        std::string username;
-        for (int i = 0; i < 10; ++i) {
-            username = GenerateRandomUsername();
-            if (!dao_->FindByUsername(username)) break;
-        }
-        database::User new_user(username, "");
-        new_user.phone = phone;
-        new_user.token = GenerateToken();
-        int64_t id = dao_->Insert(new_user);
-        if (id <= 0) {
-            LOG_ERROR("手机号首次登录自动注册失败");
-            return "";
-        }
-        LOG_INFO("手机号首次登录自动注册: id=" + std::to_string(id)
-                 + ", username=" + username + ", phone=" + phone);
-        return new_user.token;
+        // 手机号未注册：不自动开户，要求用户先注册
+        LOG_WARNING("登录失败: 手机号未注册 - " + phone);
+        return "";
     }
 
     std::string token = GenerateToken();
@@ -202,6 +195,10 @@ database::UserPtr UserService::GetUserById(int64_t user_id) {
 
 database::UserPtr UserService::GetUserByUsername(const std::string& username) {
     return dao_->FindByUsername(username);
+}
+
+database::UserPtr UserService::GetUserByPhone(const std::string& phone) {
+    return dao_->FindByPhone(phone);
 }
 
 }  // namespace services

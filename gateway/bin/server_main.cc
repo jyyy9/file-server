@@ -105,18 +105,24 @@ int main() {
         if (token.empty())
             return MakeResponse(req, -1, "登录失败: 用户名或密码错误");
         auto user = user_svc.GetUserByUsername(j.value("username", ""));
-        int has_phone = (user && !user->phone.empty()) ? 1 : 0;
-        return MakeResponse(req, 0, "ok", {{"token", token}, {"has_phone", has_phone}});
+        std::string uname = user ? user->username : j.value("username", "");
+        std::string phone = user ? user->phone : "";
+        return MakeResponse(req, 0, "ok",
+            {{"token", token}, {"username", uname}, {"phone", phone}});
     });
 
     // 手机号登录：信任桥接层已完成短信验证（短信为模拟，验证码打印在桥接日志）。
     // 首次登录自动注册（随机用户名 + 空密码）。
     router.Register("login_phone", [&](const protocol::Message& req) {
         auto j = req.GetJson();
-        std::string token = user_svc.LoginByPhone(j.value("phone", ""));
+        std::string phone = j.value("phone", "");
+        std::string token = user_svc.LoginByPhone(phone);
         if (token.empty())
-            return MakeResponse(req, -1, "登录失败");
-        return MakeResponse(req, 0, "ok", {{"token", token}});
+            return MakeResponse(req, -1, "手机号未注册，请先注册");
+        auto user = user_svc.GetUserByPhone(phone);
+        std::string uname = user ? user->username : "";
+        return MakeResponse(req, 0, "ok",
+            {{"token", token}, {"username", uname}, {"phone", phone}});
     });
 
     router.Register("update_phone", [&](const protocol::Message& req) {
