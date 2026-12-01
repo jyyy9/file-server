@@ -142,30 +142,31 @@ export default function Profile({ go }) {
   return (
     <div className="profile-page">
       <header className="profile-header">
-        <svg className="profile-scenery" viewBox="0 0 1200 340" preserveAspectRatio="xMidYMid slice">
-          <circle cx="1080" cy="52" r="22" fill="#e8c06a" opacity="0.35" />
-          <path d="M132 44 a19 19 0 1 0 23 30 a15 15 0 0 1 -23 -30 z" fill="#e8c06a" opacity="0.35" />
-          <circle cx="120" cy="46" r="1.8" fill="#e8c06a" opacity="0.55" />
-          <circle cx="330" cy="86" r="1.4" fill="#e8c06a" opacity="0.45" />
-          <circle cx="520" cy="36" r="1.4" fill="#e8c06a" opacity="0.5" />
-          <circle cx="840" cy="64" r="1.8" fill="#e8c06a" opacity="0.5" />
-          <circle cx="960" cy="104" r="1.3" fill="#e8c06a" opacity="0.35" />
-          <line x1="610" y1="32" x2="648" y2="50" stroke="#e8c06a" strokeWidth="1" opacity="0.3" strokeLinecap="round" />
-          <circle cx="648" cy="50" r="2" fill="#e8c06a" opacity="0.5" />
-
-          <g fill="rgba(232,192,106,0.05)">
-            <path d="M40 330 L120 292 L200 330 Z" />
-            <path d="M160 330 L225 300 L290 330 Z" />
+        {/* 山形底纹：横向拉伸铺满（三角形拉伸不影响观感） */}
+        <svg className="profile-mountains" viewBox="0 0 1200 340" preserveAspectRatio="none">
+          <g fill="rgba(232,192,106,0.10)">
+            <path d="M40 340 L120 296 L200 340 Z" />
+            <path d="M160 340 L225 308 L290 340 Z" />
           </g>
-          <g fill="rgba(232,192,106,0.06)">
-            <path d="M400 332 L480 288 L560 332 Z" />
-            <path d="M530 332 L600 300 L670 332 Z" />
+          <g fill="rgba(232,192,106,0.12)">
+            <path d="M400 340 L480 292 L560 340 Z" />
+            <path d="M530 340 L600 306 L670 340 Z" />
           </g>
-          <g fill="rgba(232,192,106,0.08)">
-            <path d="M880 334 L950 296 L1020 334 Z" />
-            <path d="M1000 334 L1065 304 L1130 334 Z" />
+          <g fill="rgba(232,192,106,0.15)">
+            <path d="M880 340 L950 298 L1020 340 Z" />
+            <path d="M1000 340 L1065 310 L1130 340 Z" />
           </g>
         </svg>
+
+        {/* 太阳 / 月亮 / 星星：固定像素尺寸 + 百分比定位，保持原比例 */}
+        <div className="deco-sun" />
+        <div className="deco-moon" />
+        <span className="deco-star" style={{ left: '9%', top: '20%', width: 3, height: 3 }} />
+        <span className="deco-star" style={{ left: '26%', top: '46%', width: 2, height: 2 }} />
+        <span className="deco-star" style={{ left: '43%', top: '16%', width: 2, height: 2 }} />
+        <span className="deco-star" style={{ left: '68%', top: '30%', width: 3, height: 3 }} />
+        <span className="deco-star" style={{ left: '78%', top: '56%', width: 2, height: 2 }} />
+        <span className="deco-shooting" style={{ left: '48%', top: '14%' }} />
 
         <div className="profile-header-inner">
           <div className="profile-header-title">
