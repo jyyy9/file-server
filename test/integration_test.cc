@@ -78,7 +78,8 @@ static bool RegisterWithPhone(FileClient& c, const std::string& user,
         h = h / 10 + i * 7 + 1;
     }
     auto r = c.SendRequest({{"cmd", "register"}, {"username", user},
-                            {"password", pass}, {"phone", phone}});
+                            {"password", pass}, {"phone", phone},
+                            {"email", user + "@example.com"}});
     return r.ok() || r.code == -1;
 }
 
@@ -92,7 +93,7 @@ static void Scenario1_FullChain() {
     CHECK(c.Connect(kHost, kPort), "连接成功", "连接失败");
 
     // 1. 注册
-    auto reg = c.SendRequest({{"cmd","register"},{"username","int_test_user"},{"password","test123"},{"phone","13100000001"}});
+    auto reg = c.SendRequest({{"cmd","register"},{"username","int_test_user"},{"password","test123"},{"phone","13100000001"},{"email","int_test_user@example.com"}});
     bool reg_ok = reg.ok() || reg.code == -1;  // -1=已存在也接受
     CHECK(reg_ok, "注册: code=" + std::to_string(reg.code), "注册失败");
 
@@ -340,11 +341,11 @@ static void Scenario4_Errors() {
     {
         FileClient c;
         c.Connect(kHost, kPort);
-        auto r1 = c.SendRequest({{"cmd","register"},{"username","int_dup"},{"password","pass1"},{"phone","13100000002"}});
+        auto r1 = c.SendRequest({{"cmd","register"},{"username","int_dup"},{"password","pass1"},{"phone","13100000002"},{"email","int_dup@example.com"}});
         c.Disconnect();
         FileClient c2;
         c2.Connect(kHost, kPort);
-        auto r2 = c2.SendRequest({{"cmd","register"},{"username","int_dup"},{"password","pass2"},{"phone","13100000002"}});
+        auto r2 = c2.SendRequest({{"cmd","register"},{"username","int_dup"},{"password","pass2"},{"phone","13100000002"},{"email","int_dup@example.com"}});
         CHECK(!r2.ok(), "重复注册→拒绝(code="+std::to_string(r2.code)+")", "未拒绝");
         c2.Disconnect();
     }
@@ -377,7 +378,8 @@ static void Scenario5_PhoneLogin() {
         {"cmd", "register"},
         {"username", "int_phone"},
         {"password", "pass123"},
-        {"phone", "13800009999"}
+        {"phone", "13800009999"},
+        {"email", "int_phone@example.com"}
     });
     CHECK(reg.ok() || reg.code == -1, "手机号注册: code=" + std::to_string(reg.code), "注册失败");
 

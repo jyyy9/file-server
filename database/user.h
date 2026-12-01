@@ -14,6 +14,7 @@ struct User {
     std::string password;       // 暂时明文，后续扩展 hash
     std::string token;
     std::string phone;
+    std::string email;
     std::string create_time;
 
     User() = default;

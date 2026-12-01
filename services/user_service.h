@@ -31,8 +31,10 @@ public:
     // ── 注册 ─────────────────────────────────────────────────────
     // 成功返回 token 字符串，失败返回空
     // 失败原因: 用户名已存在、数据库错误
+    // 注册：用户名 + 密码 + 邮箱（必填）+ 手机号（可选）
     std::string Register(const std::string& username,
                          const std::string& password,
+                         const std::string& email,
                          const std::string& phone = "");
 
     // ── 登录 ─────────────────────────────────────────────────────
@@ -41,13 +43,19 @@ public:
     std::string Login(const std::string& username,
                       const std::string& password);
 
+    // ── 登录（按邮箱）──────────────────────────────────────────
+    // 成功返回 token 字符串，失败返回空（邮箱未注册）
+    std::string LoginByEmail(const std::string& email);
+
     // ── 登录（按手机号）──────────────────────────────────────────
-    // 成功返回 token 字符串；手机号未注册时自动注册（随机用户名 + 空密码）
+    // 保留给旧账号；手机号未注册返回空
     std::string LoginByPhone(const std::string& phone);
 
     // ── 更新资料 ─────────────────────────────────────────────────
     // 绑定/修改手机号（校验唯一）
     bool UpdatePhone(int64_t user_id, const std::string& phone);
+    // 绑定/修改邮箱（校验格式与唯一）
+    bool UpdateEmail(int64_t user_id, const std::string& email);
     // 修改用户名（只允许数字/字母/下划线，校验唯一）
     bool UpdateUsername(int64_t user_id, const std::string& username);
 
@@ -59,12 +67,13 @@ public:
     database::UserPtr GetUserById(int64_t user_id);
     database::UserPtr GetUserByUsername(const std::string& username);
     database::UserPtr GetUserByPhone(const std::string& phone);
+    database::UserPtr GetUserByEmail(const std::string& email);
 
 private:
     // 生成随机 token（时间戳 + 随机数）
     std::string GenerateToken();
-    // 生成随机用户名（数字/字母/下划线）
-    std::string GenerateRandomUsername();
+    // 邮箱格式校验
+    static bool ValidEmail(const std::string& email);
 
     database::UserDAO* dao_;  // 不持有所有权
 };

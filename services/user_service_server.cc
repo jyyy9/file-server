@@ -38,13 +38,14 @@ int main() {
     // ── RPC 服务 ────────────────────────────────────────────────
     muduo::net::EventLoop loop;
     g_loop = &loop;
-    rpc::RpcServer server(&loop, muduo::net::InetAddress(9001),
+    const std::string bind_host = GetEnv("FS_BIND_HOST", "127.0.0.1");
+    rpc::RpcServer server(&loop, muduo::net::InetAddress(bind_host, 9001),
                            "UserService", 2, 4);
 
     server.RegisterMethod("Register", [&](const nlohmann::json& args) {
         std::string token = user_svc.Register(
             args.value("username",""), args.value("password",""),
-            args.value("phone",""));
+            args.value("email",""), args.value("phone",""));
         nlohmann::json r;
         r["code"] = token.empty() ? -1 : 0;
         if (!token.empty()) r["token"] = token;
@@ -62,8 +63,25 @@ int main() {
             auto user = user_svc.GetUserByUsername(args.value("username",""));
             r["username"] = user ? user->username : args.value("username","");
             r["phone"] = user ? user->phone : "";
+            r["email"] = user ? user->email : "";
         } else {
             r["msg"] = "登录失败";
+        }
+        return r;
+    });
+
+    server.RegisterMethod("LoginByEmail", [&](const nlohmann::json& args) {
+        std::string email = args.value("email","");
+        std::string token = user_svc.LoginByEmail(email);
+        nlohmann::json r;
+        r["code"] = token.empty() ? -1 : 0;
+        if (!token.empty()) {
+            r["token"] = token;
+            r["email"] = email;
+            auto user = user_svc.GetUserByEmail(email);
+            r["username"] = user ? user->username : "";
+        } else {
+            r["msg"] = "邮箱未注册，请先注册";
         }
         return r;
     });
@@ -91,11 +109,19 @@ int main() {
         r["code"] = 0;
         r["username"] = user->username;
         r["phone"] = user->phone;
+        r["email"] = user->email;
         return r;
     });
 
     server.RegisterMethod("UpdatePhone", [&](const nlohmann::json& args) {
         bool ok = user_svc.UpdatePhone(args.at("user_id"), args.value("phone",""));
+        nlohmann::json r;
+        r["code"] = ok ? 0 : -1;
+        return r;
+    });
+
+    server.RegisterMethod("UpdateEmail", [&](const nlohmann::json& args) {
+        bool ok = user_svc.UpdateEmail(args.at("user_id"), args.value("email",""));
         nlohmann::json r;
         r["code"] = ok ? 0 : -1;
         return r;

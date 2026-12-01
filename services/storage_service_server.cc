@@ -30,7 +30,8 @@ int main() {
     // ── RPC 服务（控制面：只传输元数据）─────────────────────────
     muduo::net::EventLoop loop;
     g_loop = &loop;
-    rpc::RpcServer server(&loop, muduo::net::InetAddress(9003),
+    const std::string bind_host = GetEnv("FS_BIND_HOST", "127.0.0.1");
+    rpc::RpcServer server(&loop, muduo::net::InetAddress(bind_host, 9003),
                            "StorageService", 2, 2);
 
     server.RegisterBinaryMethod("WriteChunk", [&](const nlohmann::json& args, const std::string& data) {

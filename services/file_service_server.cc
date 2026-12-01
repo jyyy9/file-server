@@ -42,7 +42,8 @@ int main() {
     // ── RPC 服务 ────────────────────────────────────────────────
     muduo::net::EventLoop loop;
     g_loop = &loop;
-    rpc::RpcServer server(&loop, muduo::net::InetAddress(9002),
+    const std::string bind_host = GetEnv("FS_BIND_HOST", "127.0.0.1");
+    rpc::RpcServer server(&loop, muduo::net::InetAddress(bind_host, 9002),
                            "FileService", 2, 4);
 
     server.RegisterMethod("UploadStart", [&](const nlohmann::json& args) {

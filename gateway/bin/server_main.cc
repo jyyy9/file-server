@@ -92,10 +92,14 @@ int main() {
         auto j = req.GetJson();
         std::string token = user_svc.Register(
             j.value("username", ""), j.value("password", ""),
-            j.value("phone", ""));
+            j.value("email", ""), j.value("phone", ""));
         if (token.empty())
-            return MakeResponse(req, -1, "注册失败: 用户名已存在或参数错误");
-        return MakeResponse(req, 0, "ok", {{"token", token}});
+            return MakeResponse(req, -1, "注册失败: 邮箱/用户名已存在或参数错误");
+        auto user = user_svc.GetUserByUsername(j.value("username", ""));
+        return MakeResponse(req, 0, "ok",
+            {{"token", token},
+             {"username", user ? user->username : j.value("username", "")},
+             {"email", user ? user->email : ""}});
     });
 
     router.Register("login", [&](const protocol::Message& req) {
@@ -107,12 +111,27 @@ int main() {
         auto user = user_svc.GetUserByUsername(j.value("username", ""));
         std::string uname = user ? user->username : j.value("username", "");
         std::string phone = user ? user->phone : "";
+        std::string email = user ? user->email : "";
         return MakeResponse(req, 0, "ok",
-            {{"token", token}, {"username", uname}, {"phone", phone}});
+            {{"token", token}, {"username", uname},
+             {"phone", phone}, {"email", email}});
     });
 
-    // 手机号登录：信任桥接层已完成短信验证（短信为模拟，验证码打印在桥接日志）。
-    // 首次登录自动注册（随机用户名 + 空密码）。
+    // 邮箱登录：信任桥接层已完成邮箱验证码校验
+    router.Register("login_email", [&](const protocol::Message& req) {
+        auto j = req.GetJson();
+        std::string email = j.value("email", "");
+        std::string token = user_svc.LoginByEmail(email);
+        if (token.empty())
+            return MakeResponse(req, -1, "邮箱未注册，请先注册");
+        auto user = user_svc.GetUserByEmail(email);
+        return MakeResponse(req, 0, "ok",
+            {{"token", token},
+             {"username", user ? user->username : ""},
+             {"email", email}});
+    });
+
+    // 手机号登录（仅用于兼容旧账号）
     router.Register("login_phone", [&](const protocol::Message& req) {
         auto j = req.GetJson();
         std::string phone = j.value("phone", "");
@@ -120,9 +139,11 @@ int main() {
         if (token.empty())
             return MakeResponse(req, -1, "手机号未注册，请先注册");
         auto user = user_svc.GetUserByPhone(phone);
-        std::string uname = user ? user->username : "";
         return MakeResponse(req, 0, "ok",
-            {{"token", token}, {"username", uname}, {"phone", phone}});
+            {{"token", token},
+             {"username", user ? user->username : ""},
+             {"phone", phone},
+             {"email", user ? user->email : ""}});
     });
 
     router.Register("profile", [&](const protocol::Message& req) {
@@ -131,7 +152,8 @@ int main() {
         auto user = user_svc.GetUserById(uid);
         if (!user) return MakeResponse(req, -1, "用户不存在");
         return MakeResponse(req, 0, "ok",
-            {{"username", user->username}, {"phone", user->phone}});
+            {{"username", user->username}, {"phone", user->phone},
+             {"email", user->email}});
     });
 
     router.Register("update_phone", [&](const protocol::Message& req) {
@@ -141,6 +163,15 @@ int main() {
         bool ok = user_svc.UpdatePhone(uid, j.value("phone", ""));
         return ok ? MakeResponse(req, 0, "绑定成功")
                   : MakeResponse(req, -1, "手机号已被占用或参数错误");
+    });
+
+    router.Register("update_email", [&](const protocol::Message& req) {
+        int64_t uid = GetUserIdFromToken(GetToken(req), &user_svc);
+        if (uid <= 0) return MakeResponse(req, -1, "认证失败");
+        auto j = req.GetJson();
+        bool ok = user_svc.UpdateEmail(uid, j.value("email", ""));
+        return ok ? MakeResponse(req, 0, "绑定成功")
+                  : MakeResponse(req, -1, "邮箱已被占用或格式错误");
     });
 
     router.Register("update_username", [&](const protocol::Message& req) {
@@ -272,15 +303,32 @@ int main() {
     muduo::net::EventLoop loop;
     g_loop = &loop;
 
-    muduo::net::InetAddress listen_addr(kDefaultPort);
+    const std::string bind_host = GetEnv("FS_BIND_HOST", "127.0.0.1");
+    muduo::net::InetAddress listen_addr(bind_host, kDefaultPort);
     TcpServerWrapper server(&loop, listen_addr, "FileServer", 4);
     ThreadPool pool(8);
+
+    // 服务密钥：设置 FS_SERVICE_KEY 后，桥接请求必须携带相同密钥
+    const std::string service_key = GetEnv("FS_SERVICE_KEY", "");
 
     // 连接 BusinessProcessor（IO → Task → Pool → Router）
     BusinessProcessor processor(&pool);
     processor.SetTaskHandler(
-        [&router](NetworkTask& task, int64_t /*delay_ms*/) {
-            auto response = router.Route(task.request);
+        [&router, &service_key](NetworkTask& task, int64_t /*delay_ms*/) {
+            protocol::Message response;
+            auto j = task.request.GetJson();
+            if (!service_key.empty() && j.value("service_key", "") != service_key) {
+                LOG_WARNING("拒绝未携带正确服务密钥的请求: cmd=" + j.value("cmd", ""));
+                response.header.msg_type =
+                    static_cast<uint32_t>(protocol::MessageType::kResponse);
+                response.header.request_id = task.request.header.request_id;
+                nlohmann::json err;
+                err["code"] = -3;
+                err["msg"]  = "服务密钥校验失败";
+                response.SetJson(err);
+            } else {
+                response = router.Route(task.request);
+            }
             std::string wire = protocol::Encoder::Encode(response);
             if (task.conn && task.conn->connected())
                 task.conn->send(wire);
@@ -296,7 +344,7 @@ int main() {
 
     std::cout << "\n============================================\n"
               << "  FileServer 已启动\n"
-              << "  端口: " << kDefaultPort << "\n"
+              << "  监听: " << bind_host << ":" << kDefaultPort << "\n"
               << "  存储: " << storage_root << "\n"
               << "  Ctrl+C 停止\n"
               << "============================================\n\n";

@@ -26,34 +26,21 @@ public:
 
     // ── CRUD 操作 ────────────────────────────────────────────────
 
-    // 插入新用户，返回自增 ID，失败返回 -1
+    // 插入新用户，返回自增 ID，失败返回 -1，重复返回 -2
     int64_t Insert(const User& user);
 
-    // 按用户名查找
     UserPtr FindByUsername(const std::string& username);
-
-    // 按手机号查找
     UserPtr FindByPhone(const std::string& phone);
-
-    // 按ID查找
+    UserPtr FindByEmail(const std::string& email);
     UserPtr FindById(int64_t id);
-
-    // 更新用户 token
-    bool UpdateToken(int64_t user_id, const std::string& token);
-
-    // 更新手机号
-    bool UpdatePhone(int64_t user_id, const std::string& phone);
-
-    // 更新用户名
-    bool UpdateUsername(int64_t user_id, const std::string& username);
-
-    // 按 token 查找用户
     UserPtr FindByToken(const std::string& token);
 
-private:
-    // 从 MYSQL_RES 中提取一行构造 User 对象
-    UserPtr RowToUser(MYSQL_RES* result);
+    bool UpdateToken(int64_t user_id, const std::string& token);
+    bool UpdatePhone(int64_t user_id, const std::string& phone);
+    bool UpdateEmail(int64_t user_id, const std::string& email);
+    bool UpdateUsername(int64_t user_id, const std::string& username);
 
+private:
     MysqlPool* pool_;  // 不持有所有权
 };
 

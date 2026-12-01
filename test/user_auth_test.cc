@@ -83,7 +83,7 @@ int main() {
     // ═══════════════════════════════════════════════════════════════
     std::cout << "\n=== 测试 1: 注册新用户 ===" << std::endl;
     {
-        std::string token = service.Register("test_alice", "pass123", "13800000001");
+        std::string token = service.Register("test_alice", "pass123", "test_alice@example.com", "13800000001");
         if (!token.empty()) {
             std::cout << "  [通过] 注册成功, token=" << token.substr(0, 16) << "..." << std::endl;
             passed++;
@@ -98,7 +98,7 @@ int main() {
     // ═══════════════════════════════════════════════════════════════
     std::cout << "\n=== 测试 2: 重复注册（应失败）===" << std::endl;
     {
-        std::string token = service.Register("test_alice", "other_pass", "13800000002");
+        std::string token = service.Register("test_alice", "other_pass", "test_alice2@example.com", "13800000002");
         if (token.empty()) {
             std::cout << "  [通过] 正确拒绝重复用户名" << std::endl;
             passed++;
@@ -114,7 +114,7 @@ int main() {
     std::cout << "\n=== 测试 3: 注册第二个用户 ===" << std::endl;
     std::string bob_token;
     {
-        bob_token = service.Register("test_bob", "secret456", "13800000003");
+        bob_token = service.Register("test_bob", "secret456", "test_bob@example.com", "13800000003");
         if (!bob_token.empty()) {
             std::cout << "  [通过] 第二个用户注册成功" << std::endl;
             passed++;
@@ -245,7 +245,7 @@ int main() {
     // ═══════════════════════════════════════════════════════════════
     std::cout << "\n=== 测试 10: 手机号注册 + 按手机号登录 ===" << std::endl;
     {
-        std::string token = service.Register("test_phone_login", "pass123", "13800002222");
+        std::string token = service.Register("test_phone_login", "pass123", "test_phone_login@example.com", "13800002222");
         if (!token.empty()) {
             std::cout << "  [通过] 带手机号注册成功" << std::endl;
             passed++;
@@ -269,12 +269,47 @@ int main() {
     // ═══════════════════════════════════════════════════════════════
     std::cout << "\n=== 测试 11: 重复手机号注册 ===" << std::endl;
     {
-        std::string token = service.Register("test_phone_dup", "pass123", "13800002222");
+        std::string token = service.Register("test_phone_dup", "pass123", "test_phone_dup@example.com", "13800002222");
         if (token.empty()) {
             std::cout << "  [通过] 正确拒绝重复手机号" << std::endl;
             passed++;
         } else {
             std::cout << "  [失败] 应该拒绝重复手机号" << std::endl;
+            failed++;
+        }
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // 测试 12: 邮箱注册 + 邮箱登录
+    // ═══════════════════════════════════════════════════════════════
+    std::cout << "\n=== 测试 12: 邮箱注册 + 邮箱登录 ===" << std::endl;
+    {
+        std::string token = service.Register("test_mail", "pass123",
+                                             "test_mail@example.com", "");
+        if (!token.empty()) {
+            std::cout << "  [通过] 邮箱注册成功" << std::endl;
+            passed++;
+        } else {
+            std::cout << "  [失败] 邮箱注册失败" << std::endl;
+            failed++;
+        }
+
+        std::string login_token = service.LoginByEmail("test_mail@example.com");
+        if (!login_token.empty()) {
+            std::cout << "  [通过] 邮箱登录成功" << std::endl;
+            passed++;
+        } else {
+            std::cout << "  [失败] 邮箱登录失败" << std::endl;
+            failed++;
+        }
+
+        std::string dup = service.Register("test_mail2", "pass123",
+                                           "test_mail@example.com", "");
+        if (dup.empty()) {
+            std::cout << "  [通过] 正确拒绝重复邮箱" << std::endl;
+            passed++;
+        } else {
+            std::cout << "  [失败] 应拒绝重复邮箱" << std::endl;
             failed++;
         }
     }

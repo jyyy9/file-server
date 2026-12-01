@@ -37,6 +37,7 @@ std::string UserService::GenerateToken() {
 // ── 注册 ─────────────────────────────────────────────────────────
 std::string UserService::Register(const std::string& username,
                                    const std::string& password,
+                                   const std::string& email,
                                    const std::string& phone) {
     // 参数校验
     if (username.empty() || password.empty()) {
@@ -47,15 +48,22 @@ std::string UserService::Register(const std::string& username,
         LOG_WARNING("注册失败: 用户名或密码过长");
         return "";
     }
-    // 注册必须填写合法的 11 位手机号
-    if (phone.size() != 11) {
-        LOG_WARNING("注册失败: 手机号格式错误 - " + phone);
+    // 注册必须填写合法邮箱
+    if (!ValidEmail(email)) {
+        LOG_WARNING("注册失败: 邮箱格式错误 - " + email);
         return "";
     }
-    for (char c : phone) {
-        if (c < '0' || c > '9') {
-            LOG_WARNING("注册失败: 手机号含非数字 - " + phone);
+    // 手机号可选，填了则必须是 11 位数字
+    if (!phone.empty()) {
+        if (phone.size() != 11) {
+            LOG_WARNING("注册失败: 手机号格式错误 - " + phone);
             return "";
+        }
+        for (char c : phone) {
+            if (c < '0' || c > '9') {
+                LOG_WARNING("注册失败: 手机号含非数字 - " + phone);
+                return "";
+            }
         }
     }
 
@@ -65,6 +73,11 @@ std::string UserService::Register(const std::string& username,
         return "";
     }
 
+    // 检查邮箱是否已存在
+    if (dao_->FindByEmail(email)) {
+        LOG_WARNING("注册失败: 邮箱已存在 - " + email);
+        return "";
+    }
     // 检查手机号是否已存在（非空才查）
     if (!phone.empty() && dao_->FindByPhone(phone)) {
         LOG_WARNING("注册失败: 手机号已存在 - " + phone);
@@ -78,6 +91,7 @@ std::string UserService::Register(const std::string& username,
     database::User user(username, password);
     user.token = token;
     user.phone = phone;
+    user.email = email;
 
     int64_t id = dao_->Insert(user);
     if (id <= 0) {
@@ -85,7 +99,8 @@ std::string UserService::Register(const std::string& username,
         return "";
     }
 
-    LOG_INFO("用户注册成功: id=" + std::to_string(id) + ", username=" + username);
+    LOG_INFO("用户注册成功: id=" + std::to_string(id) + ", username=" + username
+             + ", email=" + email);
 
     return token;
 }
@@ -115,6 +130,25 @@ std::string UserService::Login(const std::string& username,
 
     LOG_INFO("用户登录成功: id=" + std::to_string(user->id) + ", username=" + username);
 
+    return token;
+}
+
+// ── 登录（按邮箱）────────────────────────────────────────────────
+std::string UserService::LoginByEmail(const std::string& email) {
+    if (email.empty()) return "";
+
+    auto user = dao_->FindByEmail(email);
+    if (!user) {
+        LOG_WARNING("登录失败: 邮箱未注册 - " + email);
+        return "";
+    }
+
+    std::string token = GenerateToken();
+    if (!dao_->UpdateToken(user->id, token)) {
+        LOG_ERROR("登录失败: 更新 token 错误");
+        return "";
+    }
+    LOG_INFO("邮箱登录成功: id=" + std::to_string(user->id) + ", email=" + email);
     return token;
 }
 
@@ -162,16 +196,26 @@ bool UserService::UpdateUsername(int64_t user_id, const std::string& username) {
     return dao_->UpdateUsername(user_id, username);
 }
 
-// ── 生成随机用户名（数字字母下划线）──────────────────────────────
-std::string UserService::GenerateRandomUsername() {
-    static std::mt19937_64 rng(
-        static_cast<uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count()));
-    static const char kChars[] = "abcdefghijklmnopqrstuvwxyz0123456789_";
-    std::string name = "u_";
-    for (int i = 0; i < 8; ++i) {
-        name += kChars[rng() % (sizeof(kChars) - 1)];
+// ── 更新邮箱 ─────────────────────────────────────────────────────
+bool UserService::UpdateEmail(int64_t user_id, const std::string& email) {
+    if (!ValidEmail(email)) return false;
+    auto existing = dao_->FindByEmail(email);
+    if (existing && existing->id != user_id) return false;
+    return dao_->UpdateEmail(user_id, email);
+}
+
+// ── 邮箱格式校验 ─────────────────────────────────────────────────
+bool UserService::ValidEmail(const std::string& email) {
+    if (email.size() < 5 || email.size() > 128) return false;
+    size_t at = email.find('@');
+    if (at == std::string::npos || at == 0 || at != email.rfind('@')) return false;
+    std::string domain = email.substr(at + 1);
+    if (domain.size() < 3 || domain.find('.') == std::string::npos) return false;
+    if (domain.front() == '.' || domain.back() == '.') return false;
+    for (char c : email) {
+        if (c == ' ' || c == '\t' || c == '\n' || c == '\r') return false;
     }
-    return name;
+    return true;
 }
 
 // ── 验证 token ───────────────────────────────────────────────────
@@ -199,6 +243,10 @@ database::UserPtr UserService::GetUserByUsername(const std::string& username) {
 
 database::UserPtr UserService::GetUserByPhone(const std::string& phone) {
     return dao_->FindByPhone(phone);
+}
+
+database::UserPtr UserService::GetUserByEmail(const std::string& email) {
+    return dao_->FindByEmail(email);
 }
 
 }  // namespace services

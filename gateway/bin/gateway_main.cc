@@ -166,6 +166,12 @@ int main() {
 
     // 手机号登录：信任桥接层已完成短信验证（短信为模拟，验证码打印在桥接日志）。
     // 注意：此路由无密码，若网关直接暴露公网，任何人可绕过验证码登录任意已注册手机号。
+    router.Register("login_email", [&](const protocol::Message& req) {
+        auto j = req.GetJson();
+        auto r = CallRpc(sd, "UserService", "LoginByEmail", j);
+        return MakeResponse(req, r.value("code", -1), r.value("msg", ""), r);
+    });
+
     router.Register("login_phone", [&](const protocol::Message& req) {
         auto j = req.GetJson();
         auto r = CallRpc(sd, "UserService", "LoginByPhone", j);
@@ -187,6 +193,15 @@ int main() {
         if (uid <= 0) return MakeResponse(req, -1, "认证失败");
         auto r = CallRpc(sd, "UserService", "UpdatePhone",
                           {{"user_id", uid}, {"phone", j.value("phone","")}});
+        return MakeResponse(req, r.value("code", -1), r.value("msg", ""), r);
+    });
+
+    router.Register("update_email", [&](const protocol::Message& req) {
+        auto j = req.GetJson();
+        int64_t uid = VerifyToken(sd, j.value("token", ""));
+        if (uid <= 0) return MakeResponse(req, -1, "认证失败");
+        auto r = CallRpc(sd, "UserService", "UpdateEmail",
+                          {{"user_id", uid}, {"email", j.value("email","")}});
         return MakeResponse(req, r.value("code", -1), r.value("msg", ""), r);
     });
 
@@ -325,12 +340,27 @@ int main() {
     // ── 网络层 ──────────────────────────────────────────────────
     muduo::net::EventLoop loop;
     g_loop = &loop;
-    TcpServerWrapper server(&loop, muduo::net::InetAddress(kDefaultPort),
+    const std::string bind_host = GetEnv("FS_BIND_HOST", "127.0.0.1");
+    const std::string service_key = GetEnv("FS_SERVICE_KEY", "");
+    TcpServerWrapper server(&loop, muduo::net::InetAddress(bind_host, kDefaultPort),
                              "Gateway", 4);
     ThreadPool pool(8);
     BusinessProcessor processor(&pool);
-    processor.SetTaskHandler([&router](NetworkTask& task, int64_t) {
-        auto response = router.Route(task.request);
+    processor.SetTaskHandler([&router, &service_key](NetworkTask& task, int64_t) {
+        protocol::Message response;
+        auto j = task.request.GetJson();
+        if (!service_key.empty() && j.value("service_key", "") != service_key) {
+            LOG_WARNING("拒绝未携带正确服务密钥的请求: cmd=" + j.value("cmd", ""));
+            response.header.msg_type =
+                static_cast<uint32_t>(protocol::MessageType::kResponse);
+            response.header.request_id = task.request.header.request_id;
+            nlohmann::json err;
+            err["code"] = -3;
+            err["msg"]  = "服务密钥校验失败";
+            response.SetJson(err);
+        } else {
+            response = router.Route(task.request);
+        }
         std::string wire = protocol::Encoder::Encode(response);
         if (task.conn && task.conn->connected())
             task.conn->send(wire);
