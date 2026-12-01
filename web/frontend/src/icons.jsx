@@ -36,6 +36,32 @@ export function TrashIcon(p) {
 export function ArchiveIcon(p) {
   return <Svg {...p}><rect x="3" y="4" width="18" height="5" rx="1" /><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9" /><path d="M10 13h4" /></Svg>
 }
+// 站点标识：地球 + 树（与 favicon 一致）
+export function LogoMark({ size = 24 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" style={{ flexShrink: 0 }}>
+      <defs>
+        <radialGradient id="lm-g" cx="36%" cy="30%" r="78%">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="55%" stopColor="#DFF3FF" />
+          <stop offset="100%" stopColor="#B8E0F9" />
+        </radialGradient>
+        <linearGradient id="lm-t" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#2F7AB1" />
+          <stop offset="100%" stopColor="#163A5F" />
+        </linearGradient>
+      </defs>
+      <circle cx="50" cy="26" r="15" fill="#DFF3FF" stroke="#163A5F" strokeWidth="3" />
+      <circle cx="42" cy="21" r="4" fill="#FFFFFF" opacity="0.9" />
+      <rect x="46.5" y="30" width="7" height="16" rx="2.5" fill="url(#lm-t)" />
+      <circle cx="50" cy="63" r="29" fill="url(#lm-g)" stroke="#163A5F" strokeWidth="3" />
+      <ellipse cx="50" cy="63" rx="29" ry="10.5" fill="none" stroke="#B8E0F9" strokeWidth="2" />
+      <ellipse cx="50" cy="63" rx="17" ry="29" fill="none" stroke="#B8E0F9" strokeWidth="2" />
+      <line x1="21" y1="63" x2="79" y2="63" stroke="#DFF3FF" strokeWidth="2" />
+    </svg>
+  )
+}
+
 export function CloudIcon(p) {
   return <Svg {...p}><path d="M17.5 19a4.5 4.5 0 0 0 .5-8.97A6 6 0 0 0 6.2 9.5 4 4 0 0 0 7 19Z" /></Svg>
 }

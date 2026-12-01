@@ -55,8 +55,8 @@
 .welcome-nav-logo {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 19px;
+  gap: 10px;
+  font-size: 21px;
   font-weight: 700;
   color: var(--navy);
 }
@@ -87,17 +87,17 @@
   margin: 0 auto;
   padding: 40px 48px;
 }
-.welcome-left { max-width: 46%; }
+.welcome-left { max-width: 48%; }
 .welcome-title {
-  font-size: 40px;
+  font-size: 48px;
   font-weight: 800;
   line-height: 1.35;
   color: var(--text);
   letter-spacing: 1px;
 }
 .welcome-sub {
-  margin-top: 22px;
-  font-size: 16px;
+  margin-top: 24px;
+  font-size: 18px;
   line-height: 1.7;
   color: #555555;
 }

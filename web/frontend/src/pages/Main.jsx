@@ -6,7 +6,7 @@ import {
 } from '../api.js'
 import {
   HomeIcon, ImageIcon, VideoIcon, DocIcon, BoxIcon, TrashIcon,
-  ArchiveIcon, CloudIcon,
+  ArchiveIcon, CloudIcon, LogoMark,
 } from '../icons.jsx'
 
 const CATEGORIES = [
@@ -115,7 +115,7 @@ export default function Main({ go }) {
   return (
     <div className="main">
       <aside className="sidebar">
-        <div className="logo"><span className="logo-dot" />树洞存储</div>
+        <div className="logo"><LogoMark size={24} />树洞存储</div>
         <nav>
           {CATEGORIES.map(({ name, Icon }) => (
             <div

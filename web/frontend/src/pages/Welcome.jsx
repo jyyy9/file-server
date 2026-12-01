@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import LoginModal from './Login.jsx'
+import { LogoMark } from '../icons.jsx'
 
 function TreeGlobe() {
   return (
-    <svg width="420" height="420" viewBox="0 0 400 400" role="img" aria-label="树洞与地球">
+    <svg width="500" height="500" viewBox="0 0 400 400" role="img" aria-label="树洞与地球">
       <defs>
         <radialGradient id="globe" cx="36%" cy="30%" r="78%">
           <stop offset="0%" stopColor="#FFFFFF" />
@@ -63,7 +64,7 @@ export default function Welcome({ onLogin, go }) {
     <div className="welcome">
       <nav className="welcome-nav">
         <div className="welcome-nav-logo">
-          <span className="logo-dot" />树洞存储
+          <LogoMark size={30} />树洞存储
         </div>
         <div className="welcome-nav-links">
           <a href="#" onClick={(e) => e.preventDefault()}>问题反馈</a>
