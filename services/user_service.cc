@@ -119,8 +119,23 @@ std::string UserService::LoginByPhone(const std::string& phone) {
 
     auto user = dao_->FindByPhone(phone);
     if (!user) {
-        LOG_WARNING("登录失败: 手机号未注册 - " + phone);
-        return "";
+        // 首次手机号登录：自动注册（随机用户名 + 空密码）
+        std::string username;
+        for (int i = 0; i < 10; ++i) {
+            username = GenerateRandomUsername();
+            if (!dao_->FindByUsername(username)) break;
+        }
+        database::User new_user(username, "");
+        new_user.phone = phone;
+        new_user.token = GenerateToken();
+        int64_t id = dao_->Insert(new_user);
+        if (id <= 0) {
+            LOG_ERROR("手机号首次登录自动注册失败");
+            return "";
+        }
+        LOG_INFO("手机号首次登录自动注册: id=" + std::to_string(id)
+                 + ", username=" + username + ", phone=" + phone);
+        return new_user.token;
     }
 
     std::string token = GenerateToken();
@@ -131,6 +146,39 @@ std::string UserService::LoginByPhone(const std::string& phone) {
 
     LOG_INFO("手机号登录成功: id=" + std::to_string(user->id) + ", phone=" + phone);
     return token;
+}
+
+// ── 更新手机号 ───────────────────────────────────────────────────
+bool UserService::UpdatePhone(int64_t user_id, const std::string& phone) {
+    if (phone.empty() || phone.size() > 20) return false;
+    auto existing = dao_->FindByPhone(phone);
+    if (existing && existing->id != user_id) return false;
+    return dao_->UpdatePhone(user_id, phone);
+}
+
+// ── 更新用户名 ───────────────────────────────────────────────────
+bool UserService::UpdateUsername(int64_t user_id, const std::string& username) {
+    if (username.empty() || username.size() > 64) return false;
+    for (char c : username) {
+        bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                  (c >= '0' && c <= '9') || c == '_';
+        if (!ok) return false;
+    }
+    auto existing = dao_->FindByUsername(username);
+    if (existing && existing->id != user_id) return false;
+    return dao_->UpdateUsername(user_id, username);
+}
+
+// ── 生成随机用户名（数字字母下划线）──────────────────────────────
+std::string UserService::GenerateRandomUsername() {
+    static std::mt19937_64 rng(
+        static_cast<uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count()));
+    static const char kChars[] = "abcdefghijklmnopqrstuvwxyz0123456789_";
+    std::string name = "u_";
+    for (int i = 0; i < 8; ++i) {
+        name += kChars[rng() % (sizeof(kChars) - 1)];
+    }
+    return name;
 }
 
 // ── 验证 token ───────────────────────────────────────────────────

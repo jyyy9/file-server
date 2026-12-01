@@ -57,8 +57,13 @@ int main() {
             args.value("username",""), args.value("password",""));
         nlohmann::json r;
         r["code"] = token.empty() ? -1 : 0;
-        if (!token.empty()) r["token"] = token;
-        else r["msg"] = "登录失败";
+        if (!token.empty()) {
+            r["token"] = token;
+            auto user = user_svc.GetUserByUsername(args.value("username",""));
+            r["has_phone"] = (user && !user->phone.empty()) ? 1 : 0;
+        } else {
+            r["msg"] = "登录失败";
+        }
         return r;
     });
 
@@ -67,7 +72,21 @@ int main() {
         nlohmann::json r;
         r["code"] = token.empty() ? -1 : 0;
         if (!token.empty()) r["token"] = token;
-        else r["msg"] = "手机号未注册";
+        else r["msg"] = "登录失败";
+        return r;
+    });
+
+    server.RegisterMethod("UpdatePhone", [&](const nlohmann::json& args) {
+        bool ok = user_svc.UpdatePhone(args.at("user_id"), args.value("phone",""));
+        nlohmann::json r;
+        r["code"] = ok ? 0 : -1;
+        return r;
+    });
+
+    server.RegisterMethod("UpdateUsername", [&](const nlohmann::json& args) {
+        bool ok = user_svc.UpdateUsername(args.at("user_id"), args.value("username",""));
+        nlohmann::json r;
+        r["code"] = ok ? 0 : -1;
         return r;
     });
 

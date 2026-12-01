@@ -76,6 +76,12 @@ export function loginUser(username, password) {
 export function register(phone, username, password) {
   return postJson('/register', { phone, username, password });
 }
+export function updatePhone(phone, code) {
+  return postJson('/update-phone', { phone, code });
+}
+export function updateUsername(username) {
+  return postJson('/update-username', { username });
+}
 
 export async function listFiles() {
   const r = await request('/files');

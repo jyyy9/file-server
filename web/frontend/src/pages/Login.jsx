@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { loginPhone, loginUser, sendSms, setToken, setUserInfo } from '../api.js'
+import { loginPhone, loginUser, sendSms, updatePhone, setToken, setUserInfo } from '../api.js'
 
 export default function LoginModal({ onClose, onSuccess, onGoRegister }) {
   const [tab, setTab] = useState('phone')
@@ -9,6 +9,7 @@ export default function LoginModal({ onClose, onSuccess, onGoRegister }) {
   const [password, setPassword] = useState('')
   const [countdown, setCountdown] = useState(0)
   const [error, setError] = useState('')
+  const [needBindPhone, setNeedBindPhone] = useState(false)
 
   const handleSendSms = async () => {
     try {
@@ -34,13 +35,57 @@ export default function LoginModal({ onClose, onSuccess, onGoRegister }) {
       if (r.code === 0 && r.token) {
         setToken(r.token)
         setUserInfo({ username, phone })
-        onSuccess()
+        if (tab === 'user' && r.has_phone === 0) {
+          setNeedBindPhone(true)
+          setError('')
+        } else {
+          onSuccess()
+        }
       } else {
         setError(r.msg || '登录失败')
       }
     } catch (e) {
       setError(e.message)
     }
+  }
+
+  const handleBindPhone = async () => {
+    try {
+      const r = await updatePhone(phone, code)
+      if (r.code === 0) {
+        setUserInfo({ username, phone })
+        onSuccess()
+      } else {
+        setError(r.msg || '绑定失败')
+      }
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+
+  if (needBindPhone) {
+    return (
+      <div className="modal-overlay" onClick={onClose}>
+        <div className="modal" onClick={(e) => e.stopPropagation()}>
+          <h2 className="modal-title">首次登录需绑定手机号</h2>
+          <div className="field">
+            <label>手机号</label>
+            <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="请输入手机号" />
+          </div>
+          <div className="field">
+            <label>验证码</label>
+            <div className="row">
+              <input className="input" value={code} onChange={(e) => setCode(e.target.value)} placeholder="6 位验证码" />
+              <button className="btn btn-ghost" onClick={handleSendSms} disabled={countdown > 0}>
+                {countdown > 0 ? countdown + 's' : '获取验证码'}
+              </button>
+            </div>
+          </div>
+          <div className="error">{error}</div>
+          <button className="btn btn-primary btn-block" onClick={handleBindPhone}>绑定并登录</button>
+        </div>
+      </div>
+    )
   }
 
   return (

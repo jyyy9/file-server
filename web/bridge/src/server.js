@@ -85,15 +85,34 @@ export function start({ host = '127.0.0.1', port = 8081, backendHost = '127.0.0.
         const { username, password } = await readJson(req);
         const r = await call({ cmd: 'login', username, password }, Buffer.alloc(0), backendOpts);
         if (r.code !== 0) return send(res, { code: r.code, msg: '登录失败' });
-        return send(res, { code: 0, token: r.data.token });
+        return send(res, { code: 0, token: r.data.token, has_phone: r.data.has_phone ? 1 : 0 });
       }
 
       if (req.method === 'POST' && pathname === '/api/login-phone') {
         const { phone, code } = await readJson(req);
         if (!verify(phone, code)) return send(res, { code: -1, msg: '验证码错误或已过期' });
         const r = await call({ cmd: 'login_phone', phone }, Buffer.alloc(0), backendOpts);
-        if (r.code !== 0) return send(res, { code: r.code, msg: '手机号未注册' });
+        if (r.code !== 0) return send(res, { code: r.code, msg: r.msg || '登录失败' });
         return send(res, { code: 0, token: r.data.token });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/update-phone') {
+        const token = requireToken(req, res);
+        if (!token) return;
+        const { phone, code } = await readJson(req);
+        if (!verify(phone, code)) return send(res, { code: -1, msg: '验证码错误或已过期' });
+        const r = await call({ cmd: 'update_phone', token, phone }, Buffer.alloc(0), backendOpts);
+        if (r.code !== 0) return send(res, { code: r.code, msg: r.msg || '绑定失败' });
+        return send(res, { code: 0 });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/update-username') {
+        const token = requireToken(req, res);
+        if (!token) return;
+        const { username } = await readJson(req);
+        const r = await call({ cmd: 'update_username', token, username }, Buffer.alloc(0), backendOpts);
+        if (r.code !== 0) return send(res, { code: r.code, msg: r.msg || '修改失败' });
+        return send(res, { code: 0 });
       }
 
       if (req.method === 'GET' && pathname === '/api/files') {

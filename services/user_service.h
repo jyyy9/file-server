@@ -42,8 +42,14 @@ public:
                       const std::string& password);
 
     // ── 登录（按手机号）──────────────────────────────────────────
-    // 成功返回 token 字符串，失败返回空（手机号未注册）
+    // 成功返回 token 字符串；手机号未注册时自动注册（随机用户名 + 空密码）
     std::string LoginByPhone(const std::string& phone);
+
+    // ── 更新资料 ─────────────────────────────────────────────────
+    // 绑定/修改手机号（校验唯一）
+    bool UpdatePhone(int64_t user_id, const std::string& phone);
+    // 修改用户名（只允许数字/字母/下划线，校验唯一）
+    bool UpdateUsername(int64_t user_id, const std::string& username);
 
     // ── 验证 token ───────────────────────────────────────────────
     // 成功返回 user_id，失败返回 -1
@@ -56,6 +62,8 @@ public:
 private:
     // 生成随机 token（时间戳 + 随机数）
     std::string GenerateToken();
+    // 生成随机用户名（数字/字母/下划线）
+    std::string GenerateRandomUsername();
 
     database::UserDAO* dao_;  // 不持有所有权
 };

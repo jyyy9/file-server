@@ -173,6 +173,24 @@ int main() {
                             r.value("msg", ""), r);
     });
 
+    router.Register("update_phone", [&](const protocol::Message& req) {
+        auto j = req.GetJson();
+        int64_t uid = VerifyToken(sd, j.value("token", ""));
+        if (uid <= 0) return MakeResponse(req, -1, "认证失败");
+        auto r = CallRpc(sd, "UserService", "UpdatePhone",
+                          {{"user_id", uid}, {"phone", j.value("phone","")}});
+        return MakeResponse(req, r.value("code", -1), r.value("msg", ""), r);
+    });
+
+    router.Register("update_username", [&](const protocol::Message& req) {
+        auto j = req.GetJson();
+        int64_t uid = VerifyToken(sd, j.value("token", ""));
+        if (uid <= 0) return MakeResponse(req, -1, "认证失败");
+        auto r = CallRpc(sd, "UserService", "UpdateUsername",
+                          {{"user_id", uid}, {"username", j.value("username","")}});
+        return MakeResponse(req, r.value("code", -1), r.value("msg", ""), r);
+    });
+
     router.Register("upload_start", [&](const protocol::Message& req) {
         auto j = req.GetJson();
         int64_t uid = VerifyToken(sd, j.value("token", ""));

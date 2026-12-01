@@ -384,6 +384,60 @@ bool UserDAO::UpdateToken(int64_t user_id, const std::string& token) {
     return ok;
 }
 
+// ── 更新手机号 ───────────────────────────────────────────────────
+bool UserDAO::UpdatePhone(int64_t user_id, const std::string& phone) {
+    auto conn = pool_->GetConnection();
+    if (!conn) return false;
+
+    const char* sql = "UPDATE user SET phone = ? WHERE id = ?";
+    MYSQL_STMT* stmt = mysql_stmt_init(conn.get());
+    if (!stmt) return false;
+    mysql_stmt_prepare(stmt, sql, std::strlen(sql));
+
+    bool phone_is_null = phone.empty();
+    unsigned long phone_len = phone.size();
+    MYSQL_BIND bind[2];
+    std::memset(bind, 0, sizeof(bind));
+    bind[0].buffer_type = MYSQL_TYPE_STRING;
+    bind[0].buffer = const_cast<char*>(phone.c_str());
+    bind[0].buffer_length = phone_len;
+    bind[0].length = &phone_len;
+    bind[0].is_null = &phone_is_null;
+    bind[1].buffer_type = MYSQL_TYPE_LONGLONG;
+    bind[1].buffer = &user_id;
+
+    bool ok = (mysql_stmt_bind_param(stmt, bind) == 0 &&
+              mysql_stmt_execute(stmt) == 0);
+    mysql_stmt_close(stmt);
+    return ok;
+}
+
+// ── 更新用户名 ───────────────────────────────────────────────────
+bool UserDAO::UpdateUsername(int64_t user_id, const std::string& username) {
+    auto conn = pool_->GetConnection();
+    if (!conn) return false;
+
+    const char* sql = "UPDATE user SET username = ? WHERE id = ?";
+    MYSQL_STMT* stmt = mysql_stmt_init(conn.get());
+    if (!stmt) return false;
+    mysql_stmt_prepare(stmt, sql, std::strlen(sql));
+
+    unsigned long uname_len = username.size();
+    MYSQL_BIND bind[2];
+    std::memset(bind, 0, sizeof(bind));
+    bind[0].buffer_type = MYSQL_TYPE_STRING;
+    bind[0].buffer = const_cast<char*>(username.c_str());
+    bind[0].buffer_length = uname_len;
+    bind[0].length = &uname_len;
+    bind[1].buffer_type = MYSQL_TYPE_LONGLONG;
+    bind[1].buffer = &user_id;
+
+    bool ok = (mysql_stmt_bind_param(stmt, bind) == 0 &&
+              mysql_stmt_execute(stmt) == 0);
+    mysql_stmt_close(stmt);
+    return ok;
+}
+
 // ── 按 token 查找 ────────────────────────────────────────────────
 UserPtr UserDAO::FindByToken(const std::string& token) {
     auto conn = pool_->GetConnection();

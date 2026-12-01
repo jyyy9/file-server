@@ -29,7 +29,7 @@ export function call(meta, binary = Buffer.alloc(0),
       if (buf.length < total) return;
       try {
         const { meta: resp, binary: respBinary } = decode(buf.subarray(0, total));
-        finish(null, { code: resp.code, data: resp.data ?? {}, binary: respBinary });
+        finish(null, { code: resp.code, data: resp.data ?? {}, msg: resp.msg ?? '', binary: respBinary });
       } catch (e) {
         finish(e);
       }

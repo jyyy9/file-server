@@ -326,3 +326,10 @@
 }
 .profile-item:hover { border-color: rgba(0, 212, 255, 0.6); }
 .profile-note { margin-top: 20px; color: #6b7a90; font-size: 0.8rem; }
+.profile-form {
+  background: rgba(13, 27, 46, 0.9);
+  border: 1px solid rgba(0, 212, 255, 0.2);
+  border-radius: 12px;
+  padding: 20px;
+}
+.profile-bound { color: #00d4ff; font-weight: 600; }

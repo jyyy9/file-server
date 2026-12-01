@@ -41,6 +41,12 @@ public:
     // 更新用户 token
     bool UpdateToken(int64_t user_id, const std::string& token);
 
+    // 更新手机号
+    bool UpdatePhone(int64_t user_id, const std::string& phone);
+
+    // 更新用户名
+    bool UpdateUsername(int64_t user_id, const std::string& username);
+
     // 按 token 查找用户
     UserPtr FindByToken(const std::string& token);
 

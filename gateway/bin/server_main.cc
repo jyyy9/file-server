@@ -104,17 +104,37 @@ int main() {
             j.value("username", ""), j.value("password", ""));
         if (token.empty())
             return MakeResponse(req, -1, "登录失败: 用户名或密码错误");
-        return MakeResponse(req, 0, "ok", {{"token", token}});
+        auto user = user_svc.GetUserByUsername(j.value("username", ""));
+        int has_phone = (user && !user->phone.empty()) ? 1 : 0;
+        return MakeResponse(req, 0, "ok", {{"token", token}, {"has_phone", has_phone}});
     });
 
     // 手机号登录：信任桥接层已完成短信验证（短信为模拟，验证码打印在桥接日志）。
-    // 注意：此路由无密码，若网关直接暴露公网，任何人可绕过验证码登录任意已注册手机号。
+    // 首次登录自动注册（随机用户名 + 空密码）。
     router.Register("login_phone", [&](const protocol::Message& req) {
         auto j = req.GetJson();
         std::string token = user_svc.LoginByPhone(j.value("phone", ""));
         if (token.empty())
-            return MakeResponse(req, -1, "登录失败: 手机号未注册");
+            return MakeResponse(req, -1, "登录失败");
         return MakeResponse(req, 0, "ok", {{"token", token}});
+    });
+
+    router.Register("update_phone", [&](const protocol::Message& req) {
+        int64_t uid = GetUserIdFromToken(GetToken(req), &user_svc);
+        if (uid <= 0) return MakeResponse(req, -1, "认证失败");
+        auto j = req.GetJson();
+        bool ok = user_svc.UpdatePhone(uid, j.value("phone", ""));
+        return ok ? MakeResponse(req, 0, "绑定成功")
+                  : MakeResponse(req, -1, "手机号已被占用或参数错误");
+    });
+
+    router.Register("update_username", [&](const protocol::Message& req) {
+        int64_t uid = GetUserIdFromToken(GetToken(req), &user_svc);
+        if (uid <= 0) return MakeResponse(req, -1, "认证失败");
+        auto j = req.GetJson();
+        bool ok = user_svc.UpdateUsername(uid, j.value("username", ""));
+        return ok ? MakeResponse(req, 0, "修改成功")
+                  : MakeResponse(req, -1, "用户名已被占用或格式错误（仅数字字母下划线）");
     });
 
     router.Register("upload_start", [&](const protocol::Message& req) {
