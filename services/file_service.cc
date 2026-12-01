@@ -138,7 +138,34 @@ UploadStartResult FileService::UploadStart(int64_t user_id,
         return result;
     }
 
-    // ── 3. 新上传 ────────────────────────────────────────────────
+    // ── 3. 秒传检测（同用户、同 MD5 + 大小、已完成且磁盘文件仍在）──
+    if (!md5.empty()) {
+        auto same = file_dao_->FindCompletedByHash(user_id, filesize, md5);
+        if (same && storage_->GetFileSize(same->filepath) == filesize) {
+            // 新建一条记录，共享已有磁盘文件（不复制数据）
+            database::FileInfo file;
+            file.user_id  = user_id;
+            file.filename = safe_name;
+            file.filepath = same->filepath;
+            file.filesize = filesize;
+            file.md5      = md5;
+            file.status   = 1;
+            int64_t new_id = file_dao_->Insert(file);
+            if (new_id > 0) {
+                file_dao_->UpdateUploadSize(new_id, filesize);
+                result.file_id = new_id;
+                result.offset  = filesize;   // 客户端看到已到头，跳过上传
+                result.instant = true;
+                LOG_INFO("UploadStart [秒传]: file_id=" + std::to_string(new_id)
+                         + ", 复用=" + same->filepath
+                         + ", size=" + std::to_string(filesize));
+                return result;
+            }
+            LOG_WARNING("UploadStart 秒传建记录失败，回退为正常上传");
+        }
+    }
+
+    // ── 4. 新上传 ────────────────────────────────────────────────
     storage_->CreateUserDir(user_id);
 
     std::string filepath = GenerateFilepath(user_id, safe_name);
@@ -286,7 +313,13 @@ bool FileService::Purge(int64_t file_id, int64_t user_id) {
         LOG_WARNING("永久删除被拒绝：文件不在回收站 id=" + std::to_string(file_id));
         return false;
     }
-    storage_->DeleteFile(info->filepath);
+    // 秒传后多条记录共享同一 filepath：只有最后一条记录才删磁盘文件
+    int64_t refs = file_dao_->CountByFilepath(info->filepath);
+    if (refs <= 1) {
+        storage_->DeleteFile(info->filepath);
+    } else {
+        LOG_INFO("永久删除: 保留磁盘文件（仍有 " + std::to_string(refs - 1) + " 条记录引用）");
+    }
     bool ok = file_dao_->HardDelete(file_id);
     LOG_INFO("文件已永久删除: id=" + std::to_string(file_id) + ", ok=" + (ok ? "1" : "0"));
     return ok;

@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS `file_info` (
     `create_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     PRIMARY KEY (`id`),
     KEY `idx_user_id` (`user_id`),
-    KEY `idx_user_status` (`user_id`, `status`)
+    KEY `idx_user_status` (`user_id`, `status`),
+    KEY `idx_user_hash` (`user_id`, `md5`, `filesize`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='文件元数据表';

@@ -19,6 +19,7 @@ struct UploadStartResult {
     int64_t file_id   = 0;   // 文件ID (>0 成功, -1 参数错误, -2 DB错误)
     int64_t offset    = 0;   // 已上传字节数（断点续传偏移量）
     bool    is_resume = false; // true=续传, false=新文件
+    bool    instant   = false; // true=秒传（磁盘已有相同内容，无需再传）
 };
 
 // ── 文件服务 ─────────────────────────────────────────────────────

@@ -51,6 +51,13 @@ public:
     bool HardDelete(int64_t file_id);
 
     // ── 断点续传 ─────────────────────────────────────────────────
+    // 秒传：查找同用户下已完成且 MD5 + 大小一致的文件
+    FileInfoPtr FindCompletedByHash(int64_t user_id, int64_t filesize,
+                                    const std::string& md5);
+
+    // 统计引用同一磁盘文件的记录数（秒传后多条记录共享一个 filepath）
+    int64_t CountByFilepath(const std::string& filepath);
+
     // 查找用户某个未完成的上传（用于续传）
     // 匹配条件: user_id + filename + filesize + md5 完全相同 + status=0
     FileInfoPtr FindIncompleteByKey(int64_t user_id,

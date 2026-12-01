@@ -1,5 +1,6 @@
 #include <iostream>
 #include <fstream>
+#include <chrono>
 #include <cstring>
 #include <cassert>
 #include <cstdio>
@@ -314,6 +315,63 @@ int main() {
             failed++;
         }
         file_svc.Delete(fid, kTestUserId);
+        std::remove(src.c_str());
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // 测试 4.7: 秒传（同用户同内容）+ 共享文件安全删除
+    // ═══════════════════════════════════════════════════════════════
+    std::cout << "\n=== 测试 4.7: 秒传 + 共享文件删除 ===" << std::endl;
+    {
+        // 内容带时间戳，避免多次运行命中历史记录
+        const std::string content = "instant-upload-content-" +
+            std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+        const std::string src = std::string(kStorageDir) + "/_test_instant.dat";
+        {
+            std::ofstream ofs(src, std::ios::binary);
+            ofs.write(content.data(), static_cast<std::streamsize>(content.size()));
+        }
+        std::string md5 = FileMD5(src);
+        int64_t sz = static_cast<int64_t>(content.size());
+
+        // 第一次：正常上传
+        auto a = file_svc.UploadStart(kTestUserId, "instant_a.dat", sz, md5);
+        file_svc.UploadData(a.file_id, kTestUserId, content, 0);
+        bool ok_a = file_svc.UploadFinalize(a.file_id, kTestUserId);
+        auto info_a = file_svc.GetFileInfo(a.file_id);
+        std::string abs_a = storage.GetAbsolutePath(info_a->filepath);
+
+        // 第二次：同内容、不同文件名 → 应命中秒传
+        auto b = file_svc.UploadStart(kTestUserId, "instant_b.dat", sz, md5);
+        bool instant_ok = ok_a && b.instant && b.offset == sz && b.file_id != a.file_id;
+        std::cout << (instant_ok ? "  [通过] 第二次上传命中秒传，无需传数据"
+                                 : "  [失败] 未命中秒传") << std::endl;
+        instant_ok ? (passed++, 0) : (failed++, 0);
+
+        bool ok_b = file_svc.UploadFinalize(b.file_id, kTestUserId);
+        auto info_b = file_svc.GetFileInfo(b.file_id);
+        bool share_ok = ok_b && info_b && info_b->filepath == info_a->filepath;
+        std::cout << (share_ok ? "  [通过] 两条记录共享同一个磁盘文件"
+                              : "  [失败] filepath 不一致") << std::endl;
+        share_ok ? (passed++, 0) : (failed++, 0);
+
+        // 先软删除（进回收站），再永久删除第一条：磁盘文件仍应存在（第二条还在引用）
+        file_svc.Delete(a.file_id, kTestUserId);
+        file_svc.Purge(a.file_id, kTestUserId);
+        { std::ifstream f(abs_a, std::ios::binary); bool exists = f.good(); f.close();
+          std::cout << (exists ? "  [通过] 删除一条后磁盘文件仍保留"
+                               : "  [失败] 共享文件被误删") << std::endl;
+          exists ? (passed++, 0) : (failed++, 0); }
+
+        // 软删除 + 永久删除最后一条：磁盘文件应被删除
+        file_svc.Delete(b.file_id, kTestUserId);
+        file_svc.Purge(b.file_id, kTestUserId);
+
+        { std::ifstream f(abs_a, std::ios::binary); bool exists = f.good(); f.close();
+          std::cout << (!exists ? "  [通过] 最后一条删除后磁盘文件被清理"
+                                : "  [失败] 磁盘文件未清理") << std::endl;
+          !exists ? (passed++, 0) : (failed++, 0); }
+
         std::remove(src.c_str());
     }
 

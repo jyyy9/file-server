@@ -235,6 +235,116 @@ std::vector<FileInfoPtr> FileDAO::FindDeletedByUserId(int64_t user_id) {
     return result;
 }
 
+
+// ── 秒传：按 hash 查找已完成文件 ─────────────────────────────────
+FileInfoPtr FileDAO::FindCompletedByHash(int64_t user_id, int64_t filesize,
+                                         const std::string& md5) {
+    auto conn = pool_->GetConnection();
+    if (!conn) return nullptr;
+
+    const char* sql =
+        "SELECT id, user_id, filename, filepath, filesize, upload_size, md5, status, create_time "
+        "FROM file_info WHERE user_id = ? AND md5 = ? AND filesize = ? AND status = 1 "
+        "ORDER BY id ASC LIMIT 1";
+
+    MYSQL_STMT* stmt = mysql_stmt_init(conn.get());
+    if (!stmt) return nullptr;
+    if (mysql_stmt_prepare(stmt, sql, std::strlen(sql)) != 0) {
+        mysql_stmt_close(stmt);
+        return nullptr;
+    }
+
+    unsigned long md5_len = md5.size();
+    MYSQL_BIND bind[3];
+    std::memset(bind, 0, sizeof(bind));
+    bind[0].buffer_type = MYSQL_TYPE_LONGLONG;
+    bind[0].buffer      = &user_id;
+    bind[1].buffer_type = MYSQL_TYPE_STRING;
+    bind[1].buffer      = const_cast<char*>(md5.c_str());
+    bind[1].buffer_length = md5_len;
+    bind[1].length      = &md5_len;
+    bind[2].buffer_type = MYSQL_TYPE_LONGLONG;
+    bind[2].buffer      = &filesize;
+
+    if (mysql_stmt_bind_param(stmt, bind) != 0 ||
+        mysql_stmt_execute(stmt) != 0) {
+        mysql_stmt_close(stmt);
+        return nullptr;
+    }
+
+    int64_t id=0, uid=0, fsize=0, up_size=0;
+    int32_t status=0;
+    char fn[256]={0}, fp[512]={0}, m5[65]={0}, ct[32]={0};
+    unsigned long fn_len, fp_len, m5_len, ct_len;
+
+    MYSQL_BIND res[9];
+    std::memset(res, 0, sizeof(res));
+    res[0].buffer_type = MYSQL_TYPE_LONGLONG; res[0].buffer = &id;
+    res[1].buffer_type = MYSQL_TYPE_LONGLONG; res[1].buffer = &uid;
+    res[2].buffer_type = MYSQL_TYPE_STRING;   res[2].buffer = fn;  res[2].buffer_length=255; res[2].length=&fn_len;
+    res[3].buffer_type = MYSQL_TYPE_STRING;   res[3].buffer = fp;  res[3].buffer_length=511; res[3].length=&fp_len;
+    res[4].buffer_type = MYSQL_TYPE_LONGLONG; res[4].buffer = &fsize;
+    res[5].buffer_type = MYSQL_TYPE_LONGLONG; res[5].buffer = &up_size;
+    res[6].buffer_type = MYSQL_TYPE_STRING;   res[6].buffer = m5;  res[6].buffer_length=64;  res[6].length=&m5_len;
+    res[7].buffer_type = MYSQL_TYPE_LONG;     res[7].buffer = &status;
+    res[8].buffer_type = MYSQL_TYPE_STRING;   res[8].buffer = ct;  res[8].buffer_length=31;  res[8].length=&ct_len;
+
+    mysql_stmt_bind_result(stmt, res);
+    mysql_stmt_store_result(stmt);
+
+    FileInfoPtr info;
+    if (mysql_stmt_fetch(stmt) == 0) {
+        fn[fn_len]='\0'; fp[fp_len]='\0'; m5[m5_len]='\0'; ct[ct_len]='\0';
+        info = std::make_shared<FileInfo>();
+        info->id=id; info->user_id=uid; info->filename=fn;
+        info->filepath=fp; info->filesize=fsize; info->upload_size=up_size;
+        info->md5=m5; info->status=status; info->create_time=ct;
+    }
+    mysql_stmt_free_result(stmt);
+    mysql_stmt_close(stmt);
+    return info;
+}
+
+// ── 统计引用同一磁盘文件的记录数 ─────────────────────────────────
+int64_t FileDAO::CountByFilepath(const std::string& filepath) {
+    auto conn = pool_->GetConnection();
+    if (!conn) return 0;
+
+    const char* sql = "SELECT COUNT(*) FROM file_info WHERE filepath = ?";
+    MYSQL_STMT* stmt = mysql_stmt_init(conn.get());
+    if (!stmt) return 0;
+    if (mysql_stmt_prepare(stmt, sql, std::strlen(sql)) != 0) {
+        mysql_stmt_close(stmt);
+        return 0;
+    }
+
+    unsigned long len = filepath.size();
+    MYSQL_BIND bind[1];
+    std::memset(bind, 0, sizeof(bind));
+    bind[0].buffer_type = MYSQL_TYPE_STRING;
+    bind[0].buffer      = const_cast<char*>(filepath.c_str());
+    bind[0].buffer_length = len;
+    bind[0].length      = &len;
+
+    if (mysql_stmt_bind_param(stmt, bind) != 0 ||
+        mysql_stmt_execute(stmt) != 0) {
+        mysql_stmt_close(stmt);
+        return 0;
+    }
+
+    int64_t count = 0;
+    MYSQL_BIND res[1];
+    std::memset(res, 0, sizeof(res));
+    res[0].buffer_type = MYSQL_TYPE_LONGLONG;
+    res[0].buffer = &count;
+    mysql_stmt_bind_result(stmt, res);
+    mysql_stmt_store_result(stmt);
+    mysql_stmt_fetch(stmt);
+    mysql_stmt_free_result(stmt);
+    mysql_stmt_close(stmt);
+    return count;
+}
+
 // ── 更新上传进度 ─────────────────────────────────────────────────
 bool FileDAO::UpdateUploadSize(int64_t file_id, int64_t upload_size) {
     auto conn = pool_->GetConnection();
