@@ -93,6 +93,11 @@ export function start({
   const server = http.createServer(async (req, res) => {
     try {
       const pathname = new URL(req.url, `http://${req.headers.host}`).pathname;
+      const t0 = Date.now();
+      res.on('finish', () => {
+        const ms = Date.now() - t0;
+        if (ms > 100) console.log(`[slow] ${req.method} ${pathname} ${ms}ms status=${res.statusCode}`);
+      });
       const backendOpts = { host: backendHost, port: backendPort };
       const ip = clientIp(req);
 
@@ -273,7 +278,15 @@ export function start({
     }
   });
 
-  server.listen(port, host, () => console.log(`bridge listening on ${host}:${port}`));
+  server.listen(port, host, () => {
+    console.log(`bridge listening on ${host}:${port}`);
+    if (smtpEnabled()) {
+      console.log(`SMTP 已启用: ${process.env.SMTP_HOST} (user=${process.env.SMTP_USER})`);
+    } else {
+      console.log('SMTP 未配置：验证码将打印到本终端日志。' +
+        '需要真实发信请设置 SMTP_HOST / SMTP_USER / SMTP_PASS 后再启动。');
+    }
+  });
   return server;
 }
 

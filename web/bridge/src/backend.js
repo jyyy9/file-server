@@ -9,6 +9,7 @@ export function call(meta, binary = Buffer.alloc(0),
   { host = '127.0.0.1', port = 8080, timeout = 10000 } = {}) {
   if (SERVICE_KEY) meta = { ...meta, service_key: SERVICE_KEY };
   return new Promise((resolve, reject) => {
+    const t0 = Date.now();
     const socket = net.createConnection({ host, port });
     let buf = Buffer.alloc(0);
     let settled = false;
@@ -17,11 +18,13 @@ export function call(meta, binary = Buffer.alloc(0),
       if (settled) return;
       settled = true;
       socket.destroy();
+      const ms = Date.now() - t0;
+      if (ms > 100) console.log(`[rpc] slow cmd=${meta.cmd} ${ms}ms` + (err ? ` err=${err.message}` : ''));
       err ? reject(err) : resolve(result);
     };
 
     socket.setTimeout(timeout, () => finish(new Error('backend timeout')));
-    socket.on('connect', () => socket.write(encode(meta, binary, 1, 1)));
+    socket.on('connect', () => { socket.setNoDelay(true); socket.write(encode(meta, binary, 1, 1)); });
     socket.on('error', (e) => finish(e));
     // 后端崩溃/主动断开时不会触发 error，必须显式处理，否则调用方永远挂起
     socket.on('end', () => finish(new Error('backend closed connection before response')));
