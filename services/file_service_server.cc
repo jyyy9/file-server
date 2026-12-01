@@ -3,6 +3,8 @@
 // 监听 RPC 端口 9002
 
 #include <csignal>
+#include <memory>
+#include <mutex>
 #include <muduo/net/EventLoop.h>
 #include <muduo/net/InetAddress.h>
 #include "rpc/rpc_server.h"
@@ -91,11 +93,18 @@ int main() {
         if (!info || info->user_id != args.at("user_id").get<int64_t>() ||
             !info->IsUploading() || info->upload_size != info->filesize)
             return nlohmann::json{{"code", -1}};
-        rpc::RpcClient storage_client;
-        bool ok = storage_client.Connect(GetEnv("FS_STORAGE_HOST", "127.0.0.1"),
-                                         GetEnvInt("FS_STORAGE_PORT", 9003));
+        // 复用常驻客户端，避免每次请求新建/销毁 EventLoop 线程
+        static std::mutex storage_mutex;
+        static std::shared_ptr<rpc::RpcClient> storage_client;
+        std::lock_guard<std::mutex> storage_lock(storage_mutex);
+        if (!storage_client || !storage_client->IsConnected()) {
+            storage_client = std::make_shared<rpc::RpcClient>();
+            storage_client->Connect(GetEnv("FS_STORAGE_HOST", "127.0.0.1"),
+                                    GetEnvInt("FS_STORAGE_PORT", 9003));
+        }
+        bool ok = storage_client->IsConnected();
         if (ok) {
-            auto stat = storage_client.Call("GetFileSize", {{"filepath", info->filepath}});
+            auto stat = storage_client->Call("GetFileSize", {{"filepath", info->filepath}});
             ok = stat.value("code", -1) == 0 && stat.value("size", -1LL) == info->filesize;
         }
         if (ok) ok = file_dao.UpdateStatus(info->id, 1);

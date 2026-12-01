@@ -5,6 +5,9 @@
 
 #include <iostream>
 #include <csignal>
+#include <map>
+#include <memory>
+#include <mutex>
 #include <muduo/net/EventLoop.h>
 #include <muduo/net/InetAddress.h>
 
@@ -60,29 +63,48 @@ static std::pair<std::string,int> ParseAddr(const std::string& addr) {
     return {addr.substr(0, pos), std::stoi(addr.substr(pos+1))};
 }
 
+// ── RPC 连接池：每个下游服务复用一个长连接客户端 ──────────────────
+// 早期实现每次请求都新建/销毁 RpcClient（内含独立 EventLoop 线程），
+// 析构与回调并发会导致段错误；改为常驻客户端 + 断线重连。
+static std::mutex g_rpc_pool_mutex;
+static std::map<std::string, std::shared_ptr<rpc::RpcClient>> g_rpc_pool;
+
+static std::shared_ptr<rpc::RpcClient> GetRpcClient(ServiceDiscovery& sd,
+                                                     const std::string& service) {
+    {
+        std::lock_guard<std::mutex> lock(g_rpc_pool_mutex);
+        auto it = g_rpc_pool.find(service);
+        if (it != g_rpc_pool.end() && it->second->IsConnected()) return it->second;
+    }
+
+    std::string addr;
+    if (service == "UserService")      addr = sd.GetUserService();
+    else if (service == "FileService") addr = sd.GetFileService();
+    else                               addr = sd.GetStorageService();
+
+    auto endpoint = ParseAddr(addr);
+    auto client = std::make_shared<rpc::RpcClient>();
+    if (!client->Connect(endpoint.first, endpoint.second)) {
+        LOG_WARNING("连接 " + service + " 失败: " + addr);
+        return nullptr;
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(g_rpc_pool_mutex);
+        g_rpc_pool[service] = client;
+    }
+    return client;
+}
+
 // ── 调用远程 RPC ─────────────────────────────────────────────────
 static nlohmann::json CallRpc(ServiceDiscovery& sd,
                                 const std::string& service,
                                 const std::string& method,
                                 const nlohmann::json& args,
                                 const std::string& binary = "") {
-    std::string addr;
-    if (service == "UserService")    addr = sd.GetUserService();
-    else if (service == "FileService") addr = sd.GetFileService();
-    else addr = sd.GetStorageService();
-
-    auto endpoint = ParseAddr(addr);
-    const auto& host = endpoint.first;
-    const int port = endpoint.second;
-
-    rpc::RpcClient client;
-    if (!client.Connect(host, port)) {
-        return {{"code", -1}, {"msg", "无法连接 " + service + " at " + addr}};
-    }
-
-    auto result = client.Call(method, args, 5000, binary);
-    client.Disconnect();
-    return result;
+    auto client = GetRpcClient(sd, service);
+    if (!client) return {{"code", -1}, {"msg", "无法连接 " + service}};
+    return client->Call(method, args, 5000, binary);
 }
 
 // ── 调用远程 RPC（返回 JSON + 二进制，用于下载）────────────────────
@@ -91,23 +113,11 @@ static std::pair<nlohmann::json, std::string> CallRpcBinary(ServiceDiscovery& sd
                                 const std::string& method,
                                 const nlohmann::json& args,
                                 const std::string& binary = "") {
-    std::string addr;
-    if (service == "UserService")    addr = sd.GetUserService();
-    else if (service == "FileService") addr = sd.GetFileService();
-    else addr = sd.GetStorageService();
-
-    auto endpoint = ParseAddr(addr);
-    const auto& host = endpoint.first;
-    const int port = endpoint.second;
-
-    rpc::RpcClient client;
-    if (!client.Connect(host, port)) {
-        return {nlohmann::json{{"code", -1}, {"msg", "无法连接 " + service + " at " + addr}}, std::string()};
+    auto client = GetRpcClient(sd, service);
+    if (!client) {
+        return {nlohmann::json{{"code", -1}, {"msg", "无法连接 " + service}}, std::string()};
     }
-
-    auto result = client.CallBinary(method, args, 5000, binary);
-    client.Disconnect();
-    return result;
+    return client->CallBinary(method, args, 5000, binary);
 }
 
 // ── 辅助 ─────────────────────────────────────────────────────────

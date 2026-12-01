@@ -4,6 +4,8 @@
 
 #include <thread>
 #include <chrono>
+#include <future>
+#include <memory>
 
 namespace fileserver {
 namespace rpc {
@@ -12,10 +14,37 @@ RpcClient::RpcClient()
     : loop_(loop_thread_.startLoop()) {}
 
 RpcClient::~RpcClient() {
-    Disconnect();
+    connected_ = false;
+    // TcpClient/TcpConnection 必须在所属 EventLoop 线程销毁，
+    // 否则与回调并发析构会导致段错误。
+    if (tcp_client_) {
+        auto* raw = tcp_client_.release();
+        auto done = std::make_shared<std::promise<void>>();
+        auto fut = done->get_future();
+        loop_->runInLoop([this, raw, done]() {
+            connection_.reset();
+            delete raw;
+            done->set_value();
+        });
+        fut.wait_for(std::chrono::seconds(2));
+    }
 }
 
 bool RpcClient::Connect(const std::string& host, int port) {
+    // 若已有客户端，先在 loop 线程安全销毁
+    if (tcp_client_) {
+        auto* raw = tcp_client_.release();
+        auto done = std::make_shared<std::promise<void>>();
+        auto fut = done->get_future();
+        loop_->runInLoop([this, raw, done]() {
+            connection_.reset();
+            connected_ = false;
+            delete raw;
+            done->set_value();
+        });
+        fut.wait_for(std::chrono::seconds(2));
+    }
+
     tcp_client_.reset(new muduo::net::TcpClient(loop_,
         muduo::net::InetAddress(host, port), "RpcClient"));
     tcp_client_->setConnectionCallback(
@@ -24,6 +53,7 @@ bool RpcClient::Connect(const std::string& host, int port) {
         std::bind(&RpcClient::OnMessage, this,
                   std::placeholders::_1, std::placeholders::_2,
                   std::placeholders::_3));
+    tcp_client_->enableRetry();   // 断线自动重连
     tcp_client_->connect();
 
     for (int i = 0; i < 30 && !connected_; ++i)
@@ -34,7 +64,16 @@ bool RpcClient::Connect(const std::string& host, int port) {
 
 void RpcClient::Disconnect() {
     connected_ = false;
-    connection_.reset();
+    if (!tcp_client_) return;
+    auto* raw = tcp_client_.release();
+    auto done = std::make_shared<std::promise<void>>();
+    auto fut = done->get_future();
+    loop_->runInLoop([this, raw, done]() {
+        connection_.reset();
+        delete raw;
+        done->set_value();
+    });
+    fut.wait_for(std::chrono::seconds(2));
 }
 
 void RpcClient::OnConnection(const TcpConnectionPtr& conn) {
@@ -77,7 +116,7 @@ nlohmann::json RpcClient::Call(const std::string& method,
 std::pair<nlohmann::json, std::string> RpcClient::CallBinary(const std::string& method,
                                   const nlohmann::json& args,
                                   int timeout_ms, const std::string& binary) {
-    if (!connection_)
+    if (!connected_)
         return {nlohmann::json{{"code", -1}, {"msg", "未连接"}}, std::string()};
 
     protocol::Message msg;
