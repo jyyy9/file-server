@@ -91,7 +91,9 @@ export default function Profile({ go }) {
 
   useEffect(() => {
     listFiles().then(setFiles).catch(() => {})
-    getProfile().then(setUserInfoState).catch(() => {})
+    getProfile()
+      .then((info) => { console.log('[profile] 后端资料:', info); setUserInfoState(info) })
+      .catch((e) => console.warn('[profile] 获取资料失败:', e))
   }, [])
 
   const handleAvatar = (e) => {

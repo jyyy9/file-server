@@ -77,7 +77,9 @@ export default function Main({ go }) {
     try { setDeleted(await listDeletedFiles()) } catch (e) { handleError(e) }
   }
   useEffect(() => {
-    getProfile().then(setUserInfoState).catch(() => {})
+    getProfile()
+      .then((info) => { console.log('[profile] 后端资料:', info); setUserInfoState(info) })
+      .catch((e) => console.warn('[profile] 获取资料失败:', e))
     refresh()
     refreshDeleted()
     // eslint-disable-next-line react-hooks/exhaustive-deps
