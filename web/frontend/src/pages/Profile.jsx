@@ -168,37 +168,38 @@ export default function Profile({ go }) {
         <span className="deco-shooting" style={{ left: '48%', top: '14%' }} />
 
         <div className="profile-header-inner">
-          <div className="profile-header-title">
-            个人中心
-            <button className="profile-back" onClick={() => go('main')}>返回网盘</button>
-          </div>
-
-          <div className="profile-header-body">
-            <div className="profile-capacity">
-              <div className="capacity-text">容量：{formatSize(totalSize)} / 1GB</div>
-              <div className="capacity-bar"><div className="capacity-fill" style={{ width: usedPercent + '%' }} /></div>
-              {overLimit ? (
-                <div className="capacity-note warn">
-                  存储已满，请升级 VIP 扩容
-                  <button className="vip-link" onClick={() => setShowVip(true)}>升级VIP</button>
-                </div>
-              ) : (
-                <div className="capacity-note">免费用户最大 1GB，升级 VIP 可扩容</div>
-              )}
-            </div>
+          <div className="profile-header-top">
+            <h1 className="profile-header-title">个人中心</h1>
 
             <div className="profile-user">
-              <div className="profile-avatar" onClick={() => fileInput.current.click()} title="点击更换头像">
-                {avatar ? <img src={avatar} alt="头像" /> : <span>{displayName.slice(0, 1)}</span>}
-                <div className="profile-avatar-edit">更换</div>
+              <div className="profile-user-row">
+                <div className="profile-avatar" onClick={() => fileInput.current.click()} title="点击更换头像">
+                  {avatar ? <img src={avatar} alt="头像" /> : <span>{displayName.slice(0, 1)}</span>}
+                  <div className="profile-avatar-edit">更换</div>
+                </div>
+                <input ref={fileInput} type="file" accept="image/*" hidden onChange={handleAvatar} />
+                <div className="profile-id">
+                  <div className="profile-phone">{displayName}</div>
+                  <div className="profile-username">用户名：{userInfo.username || '未设置'}</div>
+                </div>
               </div>
-              <input ref={fileInput} type="file" accept="image/*" hidden onChange={handleAvatar} />
-              <div className="profile-id">
-                <div className="profile-phone">{displayName}</div>
-                <div className="profile-username">用户名：{userInfo.username || '未设置'}</div>
+
+              <div className="profile-capacity">
+                <div className="capacity-text">容量：{formatSize(totalSize)} / 1GB</div>
+                <div className="capacity-bar"><div className="capacity-fill" style={{ width: usedPercent + '%' }} /></div>
+                {overLimit ? (
+                  <div className="capacity-note warn">
+                    存储已满，请升级 VIP 扩容
+                    <button className="vip-link" onClick={() => setShowVip(true)}>升级VIP</button>
+                  </div>
+                ) : (
+                  <div className="capacity-note">免费用户最大 1GB，升级 VIP 可扩容</div>
+                )}
               </div>
             </div>
           </div>
+
+          <button className="profile-back" onClick={() => go('main')}>← 返回网盘</button>
         </div>
       </header>
 
