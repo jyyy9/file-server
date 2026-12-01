@@ -1,17 +1,28 @@
 :root {
-  --navy: #0F2A44;
-  --navy-light: #1A3B60;
-  --navy-rising: #254B82;
+  /* 主色 */
+  --navy: #163A5F;          /* 主深蓝：侧栏/重要按钮/标题强调 */
+  --navy-deep: #0F2C4A;     /* 选中态背景 */
+  --blue: #2F7AB1;          /* 信息/悬停 */
+  --blue-light: #DFF3FF;    /* 浅蓝 */
+  --blue-lighter: #B8E0F9;  /* 浅蓝（边框/指示条） */
+
+  /* 文字 */
+  --text: #111111;
+  --text-2: #444444;
+  --text-3: #777777;
+  --text-4: #999999;
+
+  /* 其他 */
+  --line: #E5F1FA;
+  --bg: #FFFFFF;
+  --bg-soft: #F7FBFF;
+  --shadow: 0 2px 12px rgba(22, 58, 95, 0.08);
+  --danger: #C0392B;
+
+  /* 个人中心（保持不变的深色横幅 + 金色） */
   --gold: #D49A38;
   --gold-dark: #BC842E;
   --gold-soft: #E8C06A;
-  --text: #15171A;
-  --text-2: #3A3F44;
-  --text-3: #6B7280;
-  --text-4: #9AA0A6;
-  --line: #ECEEF2;
-  --bg: #FFFFFF;
-  --shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }

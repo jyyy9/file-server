@@ -5,49 +5,53 @@ function TreeGlobe() {
   return (
     <svg width="420" height="420" viewBox="0 0 400 400" role="img" aria-label="树洞与地球">
       <defs>
-        <radialGradient id="globe" cx="38%" cy="32%" r="75%">
-          <stop offset="0%" stopColor="#2A5480" />
-          <stop offset="60%" stopColor="#1A3B60" />
-          <stop offset="100%" stopColor="#0F2A44" />
+        <radialGradient id="globe" cx="36%" cy="30%" r="78%">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="55%" stopColor="#DFF3FF" />
+          <stop offset="100%" stopColor="#B8E0F9" />
         </radialGradient>
         <linearGradient id="trunk" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#E8C06A" />
-          <stop offset="100%" stopColor="#BC842E" />
+          <stop offset="0%" stopColor="#2F7AB1" />
+          <stop offset="100%" stopColor="#163A5F" />
         </linearGradient>
-        <radialGradient id="leaf" cx="40%" cy="35%" r="70%">
-          <stop offset="0%" stopColor="#F0D08C" />
-          <stop offset="100%" stopColor="#D49A38" />
+        <radialGradient id="leaf" cx="38%" cy="32%" r="72%">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="45%" stopColor="#DFF3FF" />
+          <stop offset="100%" stopColor="#B8E0F9" />
         </radialGradient>
       </defs>
 
+      {/* 柔光底 */}
+      <ellipse cx="200" cy="330" rx="150" ry="26" fill="#DFF3FF" opacity="0.7" />
+
       {/* 地球 */}
-      <circle cx="200" cy="268" r="106" fill="url(#globe)" stroke="rgba(212,154,56,0.45)" strokeWidth="2" />
-      <ellipse cx="200" cy="268" rx="106" ry="38" fill="none" stroke="rgba(212,154,56,0.22)" strokeWidth="1.2" />
-      <ellipse cx="200" cy="268" rx="62" ry="106" fill="none" stroke="rgba(212,154,56,0.22)" strokeWidth="1.2" />
-      <ellipse cx="200" cy="268" rx="24" ry="106" fill="none" stroke="rgba(212,154,56,0.16)" strokeWidth="1.2" />
-      <line x1="94" y1="268" x2="306" y2="268" stroke="rgba(212,154,56,0.16)" strokeWidth="1.2" />
+      <circle cx="200" cy="266" r="104" fill="url(#globe)" stroke="#B8E0F9" strokeWidth="3" />
+      <ellipse cx="200" cy="266" rx="104" ry="37" fill="none" stroke="#B8E0F9" strokeWidth="1.6" />
+      <ellipse cx="200" cy="266" rx="61" ry="104" fill="none" stroke="#B8E0F9" strokeWidth="1.6" />
+      <ellipse cx="200" cy="266" rx="24" ry="104" fill="none" stroke="#DFF3FF" strokeWidth="1.4" />
+      <line x1="96" y1="266" x2="304" y2="266" stroke="#DFF3FF" strokeWidth="1.4" />
 
       {/* 树洞光环 */}
-      <ellipse cx="200" cy="200" rx="52" ry="18" fill="rgba(232,192,106,0.10)" />
+      <ellipse cx="200" cy="198" rx="52" ry="18" fill="#DFF3FF" opacity="0.9" />
 
       {/* 树干 */}
-      <path d="M192 205 L192 120 Q192 100 200 96 Q208 100 208 120 L208 205 Z" fill="url(#trunk)" />
+      <path d="M192 204 L192 120 Q192 100 200 96 Q208 100 208 120 L208 204 Z" fill="url(#trunk)" />
       {/* 树洞 */}
-      <ellipse cx="200" cy="160" rx="8" ry="13" fill="#0F2A44" />
-      <ellipse cx="200" cy="158" rx="4" ry="7" fill="rgba(232,192,106,0.5)" />
+      <ellipse cx="200" cy="160" rx="8" ry="13" fill="#163A5F" />
+      <ellipse cx="200" cy="158" rx="4" ry="7" fill="#B8E0F9" />
 
       {/* 树冠 */}
-      <circle cx="163" cy="100" r="40" fill="url(#leaf)" opacity="0.95" />
-      <circle cx="237" cy="100" r="40" fill="url(#leaf)" opacity="0.95" />
-      <circle cx="200" cy="66" r="46" fill="url(#leaf)" />
-      <circle cx="182" cy="86" r="10" fill="rgba(255,255,255,0.25)" />
-      <circle cx="214" cy="62" r="12" fill="rgba(255,255,255,0.22)" />
+      <circle cx="163" cy="100" r="40" fill="url(#leaf)" stroke="#B8E0F9" strokeWidth="2" />
+      <circle cx="237" cy="100" r="40" fill="url(#leaf)" stroke="#B8E0F9" strokeWidth="2" />
+      <circle cx="200" cy="66" r="46" fill="url(#leaf)" stroke="#B8E0F9" strokeWidth="2" />
+      <circle cx="182" cy="86" r="10" fill="#FFFFFF" opacity="0.85" />
+      <circle cx="214" cy="62" r="12" fill="#FFFFFF" opacity="0.8" />
 
-      {/* 星点 */}
-      <circle cx="86" cy="120" r="2" fill="var(--gold-soft)" opacity="0.7" />
-      <circle cx="316" cy="150" r="2" fill="var(--gold-soft)" opacity="0.6" />
-      <circle cx="70" cy="250" r="1.6" fill="var(--gold-soft)" opacity="0.5" />
-      <circle cx="330" cy="300" r="1.6" fill="var(--gold-soft)" opacity="0.5" />
+      {/* 漂浮小圆点 */}
+      <circle cx="86" cy="130" r="4" fill="#B8E0F9" opacity="0.8" />
+      <circle cx="318" cy="150" r="5" fill="#DFF3FF" />
+      <circle cx="70" cy="250" r="3" fill="#B8E0F9" opacity="0.7" />
+      <circle cx="332" cy="300" r="4" fill="#DFF3FF" />
     </svg>
   )
 }
