@@ -193,6 +193,34 @@ export function start({
         return send(res, { code: 0 });
       }
 
+      // ── 秒传预检：前端本地算好 MD5，先问后端有没有 ──────────
+      if (req.method === 'POST' && pathname === '/api/instant') {
+        const token = requireToken(req, res);
+        if (!token) return;
+        const { filename, size, md5 } = await readJson(req);
+        if (typeof filename !== 'string' || !Number.isInteger(size) || size < 0 ||
+            typeof md5 !== 'string' || !/^[a-f0-9]{32}$/.test(md5)) {
+          return send(res, { code: -1, msg: '参数错误' });
+        }
+        const start = await call(
+          { cmd: 'upload_start', token, filename, filesize: size, md5 },
+          Buffer.alloc(0), backendOpts);
+        if (start.code !== 0) return send(res, { code: start.code, hit: false, msg: start.msg || '预检失败' });
+
+        const offset = Number(start.data.offset || 0);
+        const fileId = start.data.file_id;
+        if (size > 0 && offset === size) {
+          const fin = await call(
+            { cmd: 'upload_finalize', token, file_id: fileId },
+            Buffer.alloc(0), backendOpts);
+          if (fin.code === 0) {
+            console.log(`[instant] 秒传命中 file_id=${fileId} ${filename}`);
+            return send(res, { code: 0, hit: true, file_id: fileId });
+          }
+        }
+        return send(res, { code: 0, hit: false, upload_id: start.data.upload_id, file_id: fileId });
+      }
+
       // ── 文件接口 ───────────────────────────────────────────
       if (req.method === 'GET' && pathname === '/api/files') {
         const token = requireToken(req, res);

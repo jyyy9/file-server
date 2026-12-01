@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import {
   listFiles, listDeletedFiles, upload, downloadFile,
   removeFile, restoreFile, purgeFile, clearToken, getUserInfo, getProfile,
-  getAvatar, maskEmail,
+  getAvatar, maskEmail, computeFileMD5, instantCheck,
 } from '../api.js'
 import {
   HomeIcon, ImageIcon, VideoIcon, DocIcon, BoxIcon, TrashIcon,
@@ -88,10 +88,28 @@ export default function Main({ go }) {
   const handleUpload = async (e) => {
     const file = e.target.files[0]
     if (!file) return
-    setUploading({ name: file.name, progress: 0 })
     try {
+      // 1) 本地算 MD5
+      setUploading({ name: file.name, phase: '计算校验值', progress: 0 })
+      const md5 = await computeFileMD5(file, (done, total) =>
+        setUploading({ name: file.name, phase: '计算校验值',
+                       progress: Math.round((done / total) * 30) }))
+
+      // 2) 问后端是否已有（秒传）
+      const pre = await instantCheck(file.name, file.size, md5)
+      if (pre.code === 0 && pre.hit) {
+        console.log('[upload] 秒传命中:', file.name)
+        setUploading(null)
+        refresh()
+        e.target.value = ''
+        return
+      }
+
+      // 3) 正常上传
+      setUploading({ name: file.name, phase: '上传中', progress: 30 })
       await upload(file, (loaded, total) =>
-        setUploading({ name: file.name, progress: Math.round((loaded / total) * 100) }))
+        setUploading({ name: file.name, phase: '上传中',
+                       progress: 30 + Math.round((loaded / total) * 70) }))
       setUploading(null)
       refresh()
     } catch (err) {
@@ -174,7 +192,7 @@ export default function Main({ go }) {
 
         {uploading && (
           <div className="progress-wrap">
-            <div className="progress-label">上传中：{uploading.name}（{uploading.progress}%）</div>
+            <div className="progress-label">{uploading.phase}：{uploading.name}（{uploading.progress}%）</div>
             <div className="progress-bar">
               <div className="progress-fill" style={{ width: uploading.progress + '%' }} />
             </div>

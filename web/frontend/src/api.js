@@ -1,4 +1,5 @@
 // API 客户端：封装 fetch，token 存 localStorage，自动带 x-token 头
+import SparkMD5 from 'spark-md5'
 const BASE = '/api';
 
 function getToken() {
@@ -96,6 +97,37 @@ export function updateEmail(email, code) {
 }
 export function updateUsername(username) {
   return postJson('/update-username', { username });
+}
+
+// 本地分块计算 MD5（用于秒传预检），返回 32 位小写十六进制
+export function computeFileMD5(file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const chunkSize = 4 * 1024 * 1024
+    const chunks = Math.ceil(file.size / chunkSize)
+    const spark = new SparkMD5.ArrayBuffer()
+    const reader = new FileReader()
+    let current = 0
+    reader.onload = (e) => {
+      try {
+        spark.append(e.target.result)
+        current += 1
+        if (onProgress) onProgress(current, chunks)
+        if (current < chunks) loadNext()
+        else resolve(spark.end())
+      } catch (err) { reject(err) }
+    }
+    reader.onerror = () => reject(reader.error)
+    function loadNext() {
+      const start = current * chunkSize
+      reader.readAsArrayBuffer(file.slice(start, Math.min(start + chunkSize, file.size)))
+    }
+    if (chunks === 0) resolve(spark.end())
+    else loadNext()
+  })
+}
+
+export function instantCheck(filename, size, md5) {
+  return postJson('/instant', { filename, size, md5 })
 }
 
 export async function listFiles() {
