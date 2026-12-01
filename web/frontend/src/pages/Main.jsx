@@ -4,13 +4,17 @@ import {
   removeFile, restoreFile, clearToken, getUserInfo,
   getAvatar, maskPhone,
 } from '../api.js'
+import {
+  HomeIcon, ImageIcon, VideoIcon, DocIcon, BoxIcon, TrashIcon,
+  ArchiveIcon, CloudIcon,
+} from '../icons.jsx'
 
 const CATEGORIES = [
-  { name: '首页', icon: '🏠' },
-  { name: '图片', icon: '🖼' },
-  { name: '视频', icon: '▶' },
-  { name: '文档', icon: '📄' },
-  { name: '其它', icon: '📦' },
+  { name: '首页', Icon: HomeIcon },
+  { name: '图片', Icon: ImageIcon },
+  { name: '视频', Icon: VideoIcon },
+  { name: '文档', Icon: DocIcon },
+  { name: '其它', Icon: BoxIcon },
 ]
 const IMG = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'svg', 'webp', 'ico']
 const VID = ['mp4', 'avi', 'mkv', 'mov', 'wmv', 'flv', 'webm']
@@ -27,14 +31,11 @@ function categoryOf(name) {
 }
 function fileIcon(name) {
   const e = ext(name)
-  if (IMG.includes(e)) return '🖼'
-  if (VID.includes(e)) return '🎬'
-  if (['pdf'].includes(e)) return '📕'
-  if (['doc', 'docx'].includes(e)) return '📘'
-  if (['xls', 'xlsx', 'csv'].includes(e)) return '📗'
-  if (['ppt', 'pptx'].includes(e)) return '📙'
-  if (['zip', 'rar', '7z'].includes(e)) return '🗜'
-  return '📄'
+  if (IMG.includes(e)) return ImageIcon
+  if (VID.includes(e)) return VideoIcon
+  if (DOC.includes(e)) return DocIcon
+  if (['zip', 'rar', '7z', 'tar', 'gz'].includes(e)) return ArchiveIcon
+  return DocIcon
 }
 
 function formatSize(bytes) {
@@ -49,7 +50,6 @@ export default function Main({ go }) {
   const [deleted, setDeleted] = useState([])
   const [active, setActive] = useState('首页')
   const [uploading, setUploading] = useState(null)
-  const [error, setError] = useState('')
   const [showMenu, setShowMenu] = useState(false)
   const [showHelp, setShowHelp] = useState(false)
   const [keyword, setKeyword] = useState('')
@@ -61,13 +61,12 @@ export default function Main({ go }) {
   const totalSize = files.reduce((s, f) => s + Number(f.filesize || 0), 0)
   const usedPercent = Math.min(100, Math.round((totalSize / MAX_CAPACITY) * 100))
 
+  // 技术错误只写控制台，不渲染到页面
   const handleError = (e) => {
-    console.error('[main] 错误:', e)
+    console.error('[main] 操作失败:', e)
     if (e && e.status === 401) {
       clearToken()
       go('welcome')
-    } else {
-      setError(e && e.message ? e.message : String(e))
     }
   }
 
@@ -103,6 +102,7 @@ export default function Main({ go }) {
     try { await restoreFile(f.id); refresh(); refreshDeleted() } catch (e) { handleError(e) }
   }
   const logout = () => { clearToken(); go('welcome') }
+  const notReady = () => console.info('[main] 演示功能未接入')
 
   const isRecycle = active === '回收站'
   const base = isRecycle
@@ -117,17 +117,17 @@ export default function Main({ go }) {
       <aside className="sidebar">
         <div className="logo"><span className="logo-dot" />树洞存储</div>
         <nav>
-          {CATEGORIES.map((n) => (
+          {CATEGORIES.map(({ name, Icon }) => (
             <div
-              key={n.name}
-              className={'nav-item' + (active === n.name ? ' active' : '')}
-              onClick={() => setActive(n.name)}
+              key={name}
+              className={'nav-item' + (active === name ? ' active' : '')}
+              onClick={() => setActive(name)}
             >
-              <span className="nav-icon">{n.icon}</span>{n.name}
+              <Icon size={16} />{name}
             </div>
           ))}
           <div className={'nav-item' + (isRecycle ? ' active' : '')} onClick={() => setActive('回收站')}>
-            <span className="nav-icon">🗑</span>回收站
+            <TrashIcon size={16} />回收站
           </div>
         </nav>
         <div className="sidebar-capacity">
@@ -141,8 +141,8 @@ export default function Main({ go }) {
           <div className="toolbar-title">{isRecycle ? '回收站' : '我的文件'}</div>
           <button className="btn btn-primary btn-upload" onClick={() => fileInput.current.click()}>上传</button>
           <input ref={fileInput} type="file" hidden onChange={handleUpload} />
-          <button className="btn btn-outline" onClick={() => setError('该功能暂未接入（演示）')}>新建文件夹</button>
-          <button className="btn btn-outline" onClick={() => setError('该功能暂未接入（演示）')}>添加文件</button>
+          <button className="btn btn-outline" onClick={notReady}>新建文件夹</button>
+          <button className="btn btn-outline" onClick={notReady}>添加文件</button>
           <div className="spacer" />
           <input className="search" placeholder="搜索我的文件" value={keyword} onChange={(e) => setKeyword(e.target.value)} />
           <div className="user-box" onMouseEnter={() => setShowMenu(true)} onMouseLeave={() => setShowMenu(false)}>
@@ -161,8 +161,6 @@ export default function Main({ go }) {
           </div>
         </header>
 
-        {error && <div className="toast-error">{error}</div>}
-
         {uploading && (
           <div className="progress-wrap">
             <div className="progress-label">上传中：{uploading.name}（{uploading.progress}%）</div>
@@ -178,27 +176,30 @@ export default function Main({ go }) {
           </div>
           {shown.length === 0 && (
             <div className="empty">
-              <div className="empty-icon">☁️</div>
+              <div className="empty-icon"><CloudIcon size={44} /></div>
               <div>{keyword ? '没有找到匹配的文件' : (isRecycle ? '回收站为空' : '暂无文件，点击「上传」添加')}</div>
             </div>
           )}
-          {shown.map((f) => (
-            <div key={f.id} className="file-row">
-              <span className="file-name"><span className="file-icon">{fileIcon(f.filename)}</span>{f.filename}</span>
-              <span className="muted">{formatSize(f.filesize)}</span>
-              <span className="muted">{f.create_time}</span>
-              <span className="file-actions">
-                {isRecycle ? (
-                  <button className="link-btn gold" onClick={() => handleRestore(f)}>恢复</button>
-                ) : (
-                  <>
-                    <button className="link-btn" onClick={() => handleDownload(f)}>下载</button>
-                    <button className="link-btn danger" onClick={() => handleRemove(f)}>删除</button>
-                  </>
-                )}
-              </span>
-            </div>
-          ))}
+          {shown.map((f) => {
+            const Icon = fileIcon(f.filename)
+            return (
+              <div key={f.id} className="file-row">
+                <span className="file-name"><span className="file-icon"><Icon size={16} /></span>{f.filename}</span>
+                <span className="muted">{formatSize(f.filesize)}</span>
+                <span className="muted">{f.create_time}</span>
+                <span className="file-actions">
+                  {isRecycle ? (
+                    <button className="link-btn gold" onClick={() => handleRestore(f)}>恢复</button>
+                  ) : (
+                    <>
+                      <button className="link-btn" onClick={() => handleDownload(f)}>下载</button>
+                      <button className="link-btn danger" onClick={() => handleRemove(f)}>删除</button>
+                    </>
+                  )}
+                </span>
+              </div>
+            )
+          })}
         </div>
 
         <footer className="storage">
