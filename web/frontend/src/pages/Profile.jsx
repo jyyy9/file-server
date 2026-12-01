@@ -115,54 +115,67 @@ export default function Profile({ go }) {
     <div className="profile-page">
       <header className="profile-header">
         <svg className="profile-scenery" viewBox="0 0 1200 280" preserveAspectRatio="none">
-          <circle cx="1060" cy="58" r="30" fill="#ffe9a8" opacity="0.8" />
-          <path d="M150 52 a24 24 0 1 0 28 38 a19 19 0 0 1 -28 -38 z" fill="#dfe9ff" opacity="0.8" />
-          <circle cx="120" cy="48" r="2.5" fill="#ffffff" opacity="0.85" />
-          <circle cx="320" cy="90" r="2" fill="#ffffff" opacity="0.7" />
-          <circle cx="480" cy="40" r="2" fill="#ffffff" opacity="0.75" />
-          <circle cx="820" cy="70" r="2.5" fill="#ffffff" opacity="0.8" />
-          <line x1="600" y1="35" x2="660" y2="62" stroke="#ffffff" strokeWidth="1.5" opacity="0.55" strokeLinecap="round" />
-          <circle cx="660" cy="62" r="3" fill="#ffffff" opacity="0.9" />
-          <path d="M0 260 L110 190 L220 260 Z" fill="rgba(255,255,255,0.04)" />
-          <path d="M140 262 L300 160 L460 262 Z" fill="rgba(255,255,255,0.06)" />
-          <path d="M360 264 L540 140 L720 264 Z" fill="rgba(255,255,255,0.08)" />
-          <path d="M620 264 L820 150 L1020 264 Z" fill="rgba(255,255,255,0.09)" />
-          <path d="M920 262 L1090 185 L1200 250 Z" fill="rgba(255,255,255,0.11)" />
+          <circle cx="1070" cy="48" r="24" fill="#e8c06a" opacity="0.55" />
+          <path d="M140 40 a20 20 0 1 0 24 32 a16 16 0 0 1 -24 -32 z" fill="#e8c06a" opacity="0.5" />
+          <circle cx="120" cy="40" r="2" fill="#e8c06a" opacity="0.8" />
+          <circle cx="330" cy="76" r="1.6" fill="#e8c06a" opacity="0.6" />
+          <circle cx="520" cy="34" r="1.6" fill="#e8c06a" opacity="0.65" />
+          <circle cx="840" cy="58" r="2" fill="#e8c06a" opacity="0.7" />
+          <circle cx="960" cy="96" r="1.5" fill="#e8c06a" opacity="0.5" />
+          <line x1="610" y1="30" x2="650" y2="50" stroke="#e8c06a" strokeWidth="1.2" opacity="0.45" strokeLinecap="round" />
+          <circle cx="650" cy="50" r="2.2" fill="#e8c06a" opacity="0.75" />
+
+          <g fill="rgba(232,192,106,0.07)">
+            <path d="M60 270 L120 236 L180 270 Z" />
+            <path d="M150 270 L205 244 L260 270 Z" />
+          </g>
+          <g fill="rgba(232,192,106,0.09)">
+            <path d="M400 272 L470 230 L540 272 Z" />
+            <path d="M520 272 L585 240 L650 272 Z" />
+            <path d="M620 272 L680 248 L740 272 Z" />
+          </g>
+          <g fill="rgba(232,192,106,0.11)">
+            <path d="M860 274 L930 236 L1000 274 Z" />
+            <path d="M980 274 L1045 246 L1110 274 Z" />
+          </g>
         </svg>
 
-        <div className="profile-header-bar">
-          <div className="logo">树洞存储</div>
-          <button className="btn btn-ghost" onClick={() => go('main')}>返回网盘</button>
-        </div>
-
-        <div className="profile-header-main">
-          <div className="profile-header-left">
-            <div className="profile-avatar" onClick={() => fileInput.current.click()} title="点击更换头像">
-              {avatar ? <img src={avatar} alt="头像" /> : <span>{displayName.slice(0, 1)}</span>}
-              <div className="profile-avatar-edit">更换</div>
+        <div className="profile-header-inner">
+          <div className="profile-header-main">
+            <div className="profile-header-title">
+              个人中心
+              <button className="profile-back" onClick={() => go('main')}>返回网盘</button>
             </div>
-            <input ref={fileInput} type="file" accept="image/*" hidden onChange={handleAvatar} />
-            <div className="profile-id">
-              <div className="profile-phone">{userInfo.phone ? maskPhone(userInfo.phone) : '未绑定手机号'}</div>
-              <div className="profile-username">用户名：{userInfo.username || '未设置'}</div>
+            <div className="profile-header-user">
+              <div className="profile-avatar" onClick={() => fileInput.current.click()} title="点击更换头像">
+                {avatar ? <img src={avatar} alt="头像" /> : <span>{displayName.slice(0, 1)}</span>}
+                <div className="profile-avatar-edit">更换</div>
+              </div>
+              <input ref={fileInput} type="file" accept="image/*" hidden onChange={handleAvatar} />
+              <div className="profile-id">
+                <div className="profile-phone">{displayName}</div>
+                <div className="profile-username">用户名：{userInfo.username || '未设置'}</div>
+              </div>
             </div>
           </div>
-          <div className="profile-header-right">
-            <div className="profile-stat"><b>{files.length}</b><span>文件数</span></div>
-            <div className="profile-stat"><b>{formatSize(totalSize)}</b><span>已用空间</span></div>
-          </div>
-        </div>
 
-        <div className="capacity">
-          <div className="capacity-text">容量：{formatSize(totalSize)} / 1GB</div>
-          <div className="capacity-bar"><div className="capacity-fill" style={{ width: usedPercent + '%' }} /></div>
-          {overLimit && (
-            <div className="capacity-warn">存储已满，请升级 VIP 扩容 <button className="vip-link" onClick={() => setShowVip(true)}>升级VIP</button></div>
-          )}
+          <div className="capacity">
+            <div className="capacity-text">容量：{formatSize(totalSize)} / 1GB</div>
+            <div className="capacity-bar"><div className="capacity-fill" style={{ width: usedPercent + '%' }} /></div>
+            {overLimit && (
+              <div className="capacity-warn">存储已满，请升级 VIP 扩容 <button className="vip-link" onClick={() => setShowVip(true)}>升级VIP</button></div>
+            )}
+          </div>
         </div>
       </header>
 
       <div className="profile-content">
+        <section className="profile-section profile-stats-row">
+          <div className="profile-stat"><b>{files.length}</b><span>文件数</span></div>
+          <div className="profile-stat"><b>{formatSize(totalSize)}</b><span>已用空间</span></div>
+          <div className="profile-stat"><b>1 GB</b><span>总容量</span></div>
+        </section>
+
         <section className="profile-section">
           <h2 className="profile-section-title">账号设置</h2>
           <div className="account-list">
@@ -214,14 +227,12 @@ export default function Profile({ go }) {
       </div>
 
       <div className="float-btns">
-        <div className="float-item">
-          <div className="float-bubble"><ChatIcon /> 在线反馈</div>
-          <button className="float-circle" onClick={() => setFloatMsg('在线反馈功能未接入（演示）')}><ChatIcon /></button>
-        </div>
-        <div className="float-item">
-          <div className="float-bubble"><MailIcon /> 联系我们</div>
-          <button className="float-circle" onClick={() => setFloatMsg('联系我们功能未接入（演示）')}><MailIcon /></button>
-        </div>
+        <button className="float-circle" onClick={() => setFloatMsg('在线反馈功能未接入（演示）')}>
+          <ChatIcon /> <span className="float-text">在线反馈</span>
+        </button>
+        <button className="float-circle" onClick={() => setFloatMsg('联系我们功能未接入（演示）')}>
+          <MailIcon /> <span className="float-text">联系我们</span>
+        </button>
       </div>
 
       {showVip && (
