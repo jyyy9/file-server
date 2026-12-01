@@ -5,5 +5,8 @@
   "description": "FileServer 浏览器前端桥接服务（二进制协议客户端 + HTTP REST + 模拟短信）",
   "scripts": {
     "test": "node --test"
+  },
+  "dependencies": {
+    "nodemailer": "^10.6.2"
   }
 }

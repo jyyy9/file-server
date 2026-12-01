@@ -1,20 +1,20 @@
 import { useState } from 'react'
-import { loginPhone, loginUser, sendSms, setToken, setUserInfo } from '../api.js'
+import { loginEmail, loginUser, sendCode, setToken, setUserInfo } from '../api.js'
 
 export default function LoginModal({ onClose, onSuccess, onGoRegister }) {
-  const [tab, setTab] = useState('phone')
-  const [phone, setPhone] = useState('')
+  const [tab, setTab] = useState('email')
+  const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [countdown, setCountdown] = useState(0)
   const [error, setError] = useState('')
 
-  const handleSendSms = async () => {
-    if (!/^\d{11}$/.test(phone)) { setError('请输入 11 位手机号'); return }
+  const handleSendCode = async () => {
+    if (!/^\S+@\S+\.\S+$/.test(email)) { setError('请输入正确的邮箱'); return }
     try {
-      await sendSms(phone)
-      setError('验证码已发送（演示环境：请查看服务端日志）')
+      const r = await sendCode(email)
+      setError(r.msg || '验证码已发送')
       let n = 60
       setCountdown(n)
       const timer = setInterval(() => {
@@ -27,12 +27,12 @@ export default function LoginModal({ onClose, onSuccess, onGoRegister }) {
 
   const handleLogin = async () => {
     try {
-      const r = tab === 'phone'
-        ? await loginPhone(phone, code)
+      const r = tab === 'email'
+        ? await loginEmail(email, code)
         : await loginUser(username, password)
       if (r.code === 0 && r.token) {
         setToken(r.token)
-        setUserInfo({ username: r.username || username, phone: r.phone || phone })
+        setUserInfo({ username: r.username || username, email: r.email || email, phone: r.phone || '' })
         onSuccess()
       } else {
         setError(r.msg || '登录失败')
@@ -47,21 +47,21 @@ export default function LoginModal({ onClose, onSuccess, onGoRegister }) {
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <h2 className="modal-title">登录树洞存储</h2>
         <div className="tabs">
-          <button className={'tab' + (tab === 'phone' ? ' active' : '')} onClick={() => setTab('phone')}>手机号登录</button>
-          <button className={'tab' + (tab === 'user' ? ' active' : '')} onClick={() => setTab('user')}>账号密码登录</button>
+          <button className={'tab' + (tab === 'email' ? ' active' : '')} onClick={() => setTab('email')}>邮箱验证码</button>
+          <button className={'tab' + (tab === 'user' ? ' active' : '')} onClick={() => setTab('user')}>用户名密码</button>
         </div>
 
-        {tab === 'phone' ? (
+        {tab === 'email' ? (
           <>
             <div className="field">
-              <label>手机号</label>
-              <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="请输入手机号" maxLength={11} />
+              <label>邮箱</label>
+              <input className="input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="请输入邮箱" />
             </div>
             <div className="field">
               <label>验证码</label>
               <div className="row">
                 <input className="input" value={code} onChange={(e) => setCode(e.target.value)} placeholder="6 位验证码" />
-                <button className="btn btn-ghost" onClick={handleSendSms} disabled={countdown > 0}>
+                <button className="btn btn-ghost" onClick={handleSendCode} disabled={countdown > 0}>
                   {countdown > 0 ? countdown + 's' : '获取验证码'}
                 </button>
               </div>

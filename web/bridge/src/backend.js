@@ -3,8 +3,11 @@ import net from 'node:net';
 import { encode, decode } from './wire.js';
 
 // 单次同步请求。返回 { code, data, binary }，其中 code 为 C++ 整数错误码（0 成功）
+const SERVICE_KEY = process.env.FS_SERVICE_KEY || '';
+
 export function call(meta, binary = Buffer.alloc(0),
   { host = '127.0.0.1', port = 8080, timeout = 10000 } = {}) {
+  if (SERVICE_KEY) meta = { ...meta, service_key: SERVICE_KEY };
   return new Promise((resolve, reject) => {
     const socket = net.createConnection({ host, port });
     let buf = Buffer.alloc(0);

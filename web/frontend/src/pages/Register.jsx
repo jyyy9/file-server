@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { register, sendSms, setToken, setUserInfo } from '../api.js'
+import { register, sendCode, setToken, setUserInfo } from '../api.js'
 
 export default function Register({ onSuccess, go }) {
-  const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -10,11 +10,11 @@ export default function Register({ onSuccess, go }) {
   const [countdown, setCountdown] = useState(0)
   const [error, setError] = useState('')
 
-  const handleSendSms = async () => {
-    if (!/^\d{11}$/.test(phone)) { setError('请输入 11 位手机号'); return }
+  const handleSendCode = async () => {
+    if (!/^\S+@\S+\.\S+$/.test(email)) { setError('请输入正确的邮箱'); return }
     try {
-      await sendSms(phone)
-      setError('验证码已发送（演示环境：请查看服务端日志）')
+      const r = await sendCode(email)
+      setError(r.msg || '验证码已发送')
       let n = 60
       setCountdown(n)
       const timer = setInterval(() => {
@@ -26,16 +26,16 @@ export default function Register({ onSuccess, go }) {
   }
 
   const handleRegister = async () => {
-    if (!/^\d{11}$/.test(phone)) { setError('请输入 11 位手机号'); return }
+    if (!/^\S+@\S+\.\S+$/.test(email)) { setError('请输入正确的邮箱'); return }
     if (!code) { setError('请输入验证码'); return }
     if (!username) { setError('请输入用户名'); return }
     if (!password) { setError('请输入密码'); return }
     if (password !== confirm) { setError('两次密码不一致'); return }
     try {
-      const r = await register(phone, code, username, password)
+      const r = await register(email, code, username, password)
       if (r.code === 0 && r.token) {
         setToken(r.token)
-        setUserInfo({ username: r.username || username, phone: r.phone || phone })
+        setUserInfo({ username: r.username || username, email: r.email || email })
         onSuccess()
       } else {
         setError(r.msg || '注册失败')
@@ -48,10 +48,10 @@ export default function Register({ onSuccess, go }) {
       <div className="register-card">
         <h2 className="register-title">注册树洞存储</h2>
         <div className="field">
-          <label>手机号</label>
+          <label>邮箱</label>
           <div className="row">
-            <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="11 位手机号" maxLength={11} />
-            <button className="btn btn-ghost" onClick={handleSendSms} disabled={countdown > 0}>
+            <input className="input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="用于接收验证码" />
+            <button className="btn btn-ghost" onClick={handleSendCode} disabled={countdown > 0}>
               {countdown > 0 ? countdown + 's' : '获取验证码'}
             </button>
           </div>

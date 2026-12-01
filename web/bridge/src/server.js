@@ -1,14 +1,16 @@
-// HTTP REST 服务：认证 API + 静态托管（静态托管在 Task 8 之后接入）
+// HTTP 服务：认证 API（邮箱验证码）+ 文件 API + 静态托管
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { call } from './backend.js';
-import { create, verify } from './sms.js';
+import { sendCode, verify, smtpEnabled } from './mailer.js';
+import { allow, isBlocked, record, clear } from './rateLimit.js';
 import { list, remove, upload, download, listDeleted, restore, purge } from './files.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.resolve(__dirname, '../../frontend/dist');
+const TRUST_PROXY = String(process.env.TRUST_PROXY ?? '0') === '1';
 
 function readJson(req) {
   return new Promise((resolve, reject) => {
@@ -19,33 +21,6 @@ function readJson(req) {
     });
     req.on('error', reject);
   });
-}
-
-function send(res, obj) {
-  res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-  res.end(JSON.stringify(obj));
-}
-
-function getToken(req) {
-  return String(req.headers['x-token'] || '');
-}
-
-function requireToken(req, res) {
-  const token = getToken(req);
-  if (!token) {
-    res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8' });
-    res.end(JSON.stringify({ code: -1, msg: '未登录或登录已过期' }));
-    return null;
-  }
-  return token;
-}
-
-function decodeFilename(header) {
-  try {
-    return decodeURIComponent(String(header || 'unnamed'));
-  } catch {
-    return 'unnamed';
-  }
 }
 
 function readRaw(req, limit = 1024 * 1024 * 1024) {
@@ -62,73 +37,162 @@ function readRaw(req, limit = 1024 * 1024 * 1024) {
   });
 }
 
-export function start({ host = '127.0.0.1', port = 8081, backendHost = '127.0.0.1', backendPort = 8080 } = {}) {
+function send(res, obj, status = 200) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(obj));
+}
+
+function getToken(req) {
+  return String(req.headers['x-token'] || '');
+}
+
+function requireToken(req, res) {
+  const token = getToken(req);
+  if (!token) {
+    send(res, { code: -1, msg: '未登录或登录已过期' }, 401);
+    return null;
+  }
+  return token;
+}
+
+function decodeFilename(header) {
+  try {
+    return decodeURIComponent(String(header || 'unnamed'));
+  } catch {
+    return 'unnamed';
+  }
+}
+
+function clientIp(req) {
+  if (TRUST_PROXY) {
+    const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    if (fwd) return fwd;
+  }
+  return req.socket.remoteAddress || 'unknown';
+}
+
+function validEmail(email) {
+  if (typeof email !== 'string' || email.length < 5 || email.length > 128) return false;
+  const at = email.indexOf('@');
+  if (at <= 0 || at !== email.lastIndexOf('@')) return false;
+  const domain = email.slice(at + 1);
+  return domain.length >= 3 && domain.includes('.') &&
+    !domain.startsWith('.') && !domain.endsWith('.') && !/\s/.test(email);
+}
+
+function tooMany(res) {
+  return send(res, { code: -1, msg: '操作过于频繁，请稍后再试' });
+}
+
+export function start({
+  host = process.env.BRIDGE_HOST || '127.0.0.1',
+  port = Number(process.env.BRIDGE_PORT || 8081),
+  backendHost = process.env.BACKEND_HOST || '127.0.0.1',
+  backendPort = Number(process.env.BACKEND_PORT || 8080),
+} = {}) {
   const server = http.createServer(async (req, res) => {
     try {
       const pathname = new URL(req.url, `http://${req.headers.host}`).pathname;
       const backendOpts = { host: backendHost, port: backendPort };
+      const ip = clientIp(req);
 
-      if (req.method === 'POST' && pathname === '/api/send-sms') {
-        const { phone } = await readJson(req);
-        create(phone);
-        return send(res, { code: 0, msg: '验证码已发送' });
+      // ── 发送验证码 ──────────────────────────────────────────
+      if (req.method === 'POST' && pathname === '/api/send-code') {
+        const { email } = await readJson(req);
+        if (!validEmail(email)) return send(res, { code: -1, msg: '邮箱格式不正确' });
+        if (!allow(`ip:${ip}`, 10, 60 * 1000)) return tooMany(res);
+        if (!allow(`mail:${email}`, 1, 60 * 1000)) return tooMany(res);
+        if (!allow(`mailh:${email}`, 5, 60 * 60 * 1000)) return tooMany(res);
+
+        await sendCode(email);
+        return send(res, {
+          code: 0,
+          msg: smtpEnabled() ? '验证码已发送至邮箱' : '未配置 SMTP，验证码已打印到服务端日志',
+        });
       }
 
+      // ── 注册（邮箱 + 验证码）────────────────────────────────
       if (req.method === 'POST' && pathname === '/api/register') {
-        const { username, password, phone, code } = await readJson(req);
-        if (!verify(phone, code)) return send(res, { code: -1, msg: '验证码错误或已过期' });
-        const r = await call({ cmd: 'register', username, password, phone }, Buffer.alloc(0), backendOpts);
-        if (r.code !== 0) return send(res, { code: r.code, msg: r.msg || '注册失败' });
-        return send(res, { code: 0, token: r.data.token, username, phone });
+        const { username, password, email, code, phone } = await readJson(req);
+        if (!allow(`ip:${ip}`, 5, 60 * 1000)) return tooMany(res);
+        if (!validEmail(email)) return send(res, { code: -1, msg: '邮箱格式不正确' });
+        if (!verify(email, code)) return send(res, { code: -1, msg: '验证码错误或已过期' });
+        const r = await call({ cmd: 'register', username, password, email, phone: phone || '' },
+          Buffer.alloc(0), backendOpts);
+        if (r.code !== 0) return send(res, { code: r.code, msg: r.msg || '注册失败（邮箱或用户名已存在）' });
+        return send(res, { code: 0, token: r.data.token, username, email });
       }
 
+      // ── 用户名密码登录 ─────────────────────────────────────
       if (req.method === 'POST' && pathname === '/api/login') {
         const { username, password } = await readJson(req);
+        if (!allow(`ip:${ip}`, 10, 60 * 1000)) return tooMany(res);
+        if (isBlocked(`fail:${username}`, 5, 5 * 60 * 1000)) return tooMany(res);
         const r = await call({ cmd: 'login', username, password }, Buffer.alloc(0), backendOpts);
-        if (r.code !== 0) return send(res, { code: r.code, msg: '用户名或密码错误' });
-        return send(res, { code: 0, token: r.data.token, username: r.data.username, phone: r.data.phone });
+        if (r.code !== 0) {
+          record(`fail:${username}`);
+          return send(res, { code: r.code, msg: '用户名或密码错误' });
+        }
+        clear(`fail:${username}`);
+        return send(res, {
+          code: 0, token: r.data.token,
+          username: r.data.username, phone: r.data.phone, email: r.data.email,
+        });
       }
 
+      // ── 邮箱验证码登录 ─────────────────────────────────────
+      if (req.method === 'POST' && pathname === '/api/login-email') {
+        const { email, code } = await readJson(req);
+        if (!allow(`ip:${ip}`, 10, 60 * 1000)) return tooMany(res);
+        if (!verify(email, code)) return send(res, { code: -1, msg: '验证码错误或已过期' });
+        const r = await call({ cmd: 'login_email', email }, Buffer.alloc(0), backendOpts);
+        if (r.code !== 0) return send(res, { code: r.code, msg: r.msg || '邮箱未注册，请先注册' });
+        return send(res, { code: 0, token: r.data.token, username: r.data.username, email });
+      }
+
+      // ── 手机号验证码登录（兼容旧账号）──────────────────────
       if (req.method === 'POST' && pathname === '/api/login-phone') {
         const { phone, code } = await readJson(req);
+        if (!allow(`ip:${ip}`, 10, 60 * 1000)) return tooMany(res);
         if (!verify(phone, code)) return send(res, { code: -1, msg: '验证码错误或已过期' });
         const r = await call({ cmd: 'login_phone', phone }, Buffer.alloc(0), backendOpts);
-        if (r.code !== 0) return send(res, { code: r.code, msg: r.msg || '手机号未注册，请先注册' });
-        return send(res, { code: 0, token: r.data.token, username: r.data.username, phone: r.data.phone });
+        if (r.code !== 0) return send(res, { code: r.code, msg: r.msg || '手机号未注册' });
+        return send(res, {
+          code: 0, token: r.data.token,
+          username: r.data.username, phone, email: r.data.email,
+        });
       }
 
+      // ── 当前用户资料 ───────────────────────────────────────
       if (req.method === 'GET' && pathname === '/api/profile') {
         const token = requireToken(req, res);
         if (!token) return;
         const r = await call({ cmd: 'profile', token }, Buffer.alloc(0), backendOpts);
         if (r.code !== 0) return send(res, { code: r.code, msg: r.msg || '获取资料失败' });
-        return send(res, { code: 0, username: r.data.username, phone: r.data.phone });
+        return send(res, {
+          code: 0, username: r.data.username,
+          phone: r.data.phone, email: r.data.email,
+        });
       }
 
-      if (req.method === 'POST' && pathname === '/api/update-phone') {
+      // ── 修改邮箱 ───────────────────────────────────────────
+      if (req.method === 'POST' && pathname === '/api/update-email') {
         const token = requireToken(req, res);
         if (!token) return;
-        const { phone, code } = await readJson(req);
-        if (!verify(phone, code)) return send(res, { code: -1, msg: '验证码错误或已过期' });
-        const r = await call({ cmd: 'update_phone', token, phone }, Buffer.alloc(0), backendOpts);
-        if (r.code !== 0) return send(res, { code: r.code, msg: r.msg || '绑定失败' });
+        const { email, code } = await readJson(req);
+        if (!allow(`ip:${ip}`, 5, 60 * 1000)) return tooMany(res);
+        if (!validEmail(email)) return send(res, { code: -1, msg: '邮箱格式不正确' });
+        if (!verify(email, code)) return send(res, { code: -1, msg: '验证码错误或已过期' });
+        const r = await call({ cmd: 'update_email', token, email }, Buffer.alloc(0), backendOpts);
+        if (r.code !== 0) return send(res, { code: r.code, msg: r.msg || '邮箱已被占用或格式错误' });
         return send(res, { code: 0 });
       }
 
-      if (req.method === 'POST' && pathname === '/api/update-username') {
-        const token = requireToken(req, res);
-        if (!token) return;
-        const { username } = await readJson(req);
-        const r = await call({ cmd: 'update_username', token, username }, Buffer.alloc(0), backendOpts);
-        if (r.code !== 0) return send(res, { code: r.code, msg: r.msg || '修改失败' });
-        return send(res, { code: 0 });
-      }
-
+      // ── 文件接口 ───────────────────────────────────────────
       if (req.method === 'GET' && pathname === '/api/files') {
         const token = requireToken(req, res);
         if (!token) return;
-        const files = await list(token, backendOpts);
-        return send(res, { code: 0, files });
+        return send(res, { code: 0, files: await list(token, backendOpts) });
       }
 
       if (req.method === 'POST' && pathname === '/api/upload') {
@@ -155,35 +219,31 @@ export function start({ host = '127.0.0.1', port = 8081, backendHost = '127.0.0.
       if (req.method === 'DELETE' && pathname.startsWith('/api/files/')) {
         const token = requireToken(req, res);
         if (!token) return;
-        const fileId = Number(pathname.split('/').pop());
-        await remove(token, fileId, backendOpts);
+        await remove(token, Number(pathname.split('/').pop()), backendOpts);
         return send(res, { code: 0 });
       }
 
       if (req.method === 'GET' && pathname === '/api/recycle') {
         const token = requireToken(req, res);
         if (!token) return;
-        const files = await listDeleted(token, backendOpts);
-        return send(res, { code: 0, files });
+        return send(res, { code: 0, files: await listDeleted(token, backendOpts) });
       }
 
       if (req.method === 'POST' && pathname.startsWith('/api/restore/')) {
         const token = requireToken(req, res);
         if (!token) return;
-        const fileId = Number(pathname.split('/').pop());
-        await restore(token, fileId, backendOpts);
+        await restore(token, Number(pathname.split('/').pop()), backendOpts);
         return send(res, { code: 0 });
       }
 
       if (req.method === 'DELETE' && pathname.startsWith('/api/purge/')) {
         const token = requireToken(req, res);
         if (!token) return;
-        const fileId = Number(pathname.split('/').pop());
-        await purge(token, fileId, backendOpts);
+        await purge(token, Number(pathname.split('/').pop()), backendOpts);
         return send(res, { code: 0 });
       }
 
-      // 静态托管前端构建产物（生产模式）
+      // ── 静态托管 ───────────────────────────────────────────
       if (req.method === 'GET' && !pathname.startsWith('/api/')) {
         let filePath = path.join(DIST_DIR, pathname === '/' ? 'index.html' : pathname);
         try {
@@ -203,13 +263,13 @@ export function start({ host = '127.0.0.1', port = 8081, backendHost = '127.0.0.
           res.writeHead(200, { 'Content-Type': mime });
           return res.end(content);
         } catch {
-          return send(res, { code: -1, msg: 'not found' });
+          return send(res, { code: -1, msg: 'not found' }, 404);
         }
       }
 
-      send(res, { code: -1, msg: 'not found' });
+      send(res, { code: -1, msg: 'not found' }, 404);
     } catch (e) {
-      send(res, { code: -1, msg: String(e && e.message || e) });
+      send(res, { code: -1, msg: String((e && e.message) || e) });
     }
   });
 

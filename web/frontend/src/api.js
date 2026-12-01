@@ -26,6 +26,11 @@ export function maskPhone(p) {
   if (!p || p.length < 7) return p || '';
   return p.slice(0, 3) + '****' + p.slice(-4);
 }
+export function maskEmail(e) {
+  if (!e || !e.includes('@')) return e || '';
+  const [name, domain] = e.split('@');
+  return `${name.slice(0, 1)}***@${domain}`;
+}
 
 async function request(path, options = {}) {
   const method = (options.method || 'GET').toUpperCase();
@@ -64,30 +69,30 @@ function postJson(path, body) {
   });
 }
 
-export function sendSms(phone) {
-  return postJson('/send-sms', { phone });
+export function sendCode(email) {
+  return postJson('/send-code', { email });
 }
-export function loginPhone(phone, code) {
-  return postJson('/login-phone', { phone, code });
+export function loginEmail(email, code) {
+  return postJson('/login-email', { email, code });
 }
 export function loginUser(username, password) {
   return postJson('/login', { username, password });
 }
-export function register(phone, code, username, password) {
-  return postJson('/register', { phone, code, username, password });
+export function register(email, code, username, password) {
+  return postJson('/register', { email, code, username, password });
 }
 export async function getProfile() {
   const r = await request('/profile')
   if (r && r.code === 0) {
-    const info = { username: r.username || '', phone: r.phone || '' }
+    const info = { username: r.username || '', phone: r.phone || '', email: r.email || '' }
     setUserInfo(info)
     return info
   }
   throw new Error((r && r.msg) || '获取用户资料失败（响应无 code 字段，可能是桥接/后端未重启）')
 }
 
-export function updatePhone(phone, code) {
-  return postJson('/update-phone', { phone, code });
+export function updateEmail(email, code) {
+  return postJson('/update-email', { email, code });
 }
 export function updateUsername(username) {
   return postJson('/update-username', { username });

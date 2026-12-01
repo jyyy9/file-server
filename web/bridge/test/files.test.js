@@ -9,7 +9,7 @@ const sha256 = (b) => crypto.createHash('sha256').update(b).digest('hex');
 test('upload/download roundtrip 10MiB 随机二进制 + list + delete', async () => {
   const username = 'bridge_file_' + Date.now();
   const phone = '137' + String(Date.now()).slice(-8);
-  await call({ cmd: 'register', username, password: 'pass123', phone });
+  await call({ cmd: 'register', username, password: 'pass123', phone, email: `${username}@example.com` });
   const login = await call({ cmd: 'login', username, password: 'pass123' });
   const token = login.data.token;
 
@@ -32,7 +32,7 @@ test('upload/download roundtrip 10MiB 随机二进制 + list + delete', async ()
 test('中文文件名上传后 list 保留中文', async () => {
   const username = 'bridge_cn_' + Date.now();
   const phone = '136' + String(Date.now()).slice(-8);
-  await call({ cmd: 'register', username, password: 'pass123', phone });
+  await call({ cmd: 'register', username, password: 'pass123', phone, email: `${username}@example.com` });
   const login = await call({ cmd: 'login', username, password: 'pass123' });
   const token = login.data.token;
 
@@ -44,7 +44,7 @@ test('中文文件名上传后 list 保留中文', async () => {
 test('回收站：删除后可见，恢复后回列表', async () => {
   const username = 'bridge_rc_' + Date.now();
   const phone = '135' + String(Date.now()).slice(-8);
-  await call({ cmd: 'register', username, password: 'pass123', phone });
+  await call({ cmd: 'register', username, password: 'pass123', phone, email: `${username}@example.com` });
   const login = await call({ cmd: 'login', username, password: 'pass123' });
   const token = login.data.token;
 

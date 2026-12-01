@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import {
-  listFiles, getUserInfo, getProfile, getAvatar, setAvatar, maskPhone,
-  sendSms, updatePhone, updateUsername, setUserInfo,
+  listFiles, getUserInfo, getProfile, getAvatar, setAvatar, maskEmail,
+  sendCode, updateEmail, updateUsername, setUserInfo,
 } from '../api.js'
 
 const MAX_CAPACITY = 1024 * 1024 * 1024 // 免费用户 1GB
@@ -73,7 +73,7 @@ export default function Profile({ go }) {
   const [files, setFiles] = useState([])
   const [avatar, setAvatarState] = useState(getAvatar())
   const [userInfo, setUserInfoState] = useState(getUserInfo())
-  const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [countdown, setCountdown] = useState(0)
   const [newUsername, setNewUsername] = useState('')
@@ -83,8 +83,8 @@ export default function Profile({ go }) {
   const [floatMsg, setFloatMsg] = useState('')
   const fileInput = useRef(null)
 
-  const hasPhone = !!userInfo.phone
-  const displayName = userInfo.phone ? maskPhone(userInfo.phone) : (userInfo.username || '用户')
+  const hasEmail = !!userInfo.email
+  const displayName = userInfo.email ? maskEmail(userInfo.email) : (userInfo.username || '用户')
   const totalSize = files.reduce((s, f) => s + Number(f.filesize || 0), 0)
   const usedPercent = Math.min(100, Math.round((totalSize / MAX_CAPACITY) * 100))
   const overLimit = totalSize >= MAX_CAPACITY
@@ -107,7 +107,7 @@ export default function Profile({ go }) {
 
   const handleSendSms = async () => {
     try {
-      await sendSms(phone)
+      await sendCode(email)
       setMsg('验证码已发送（演示环境：请查看服务端日志）')
       let n = 60
       setCountdown(n)
@@ -119,13 +119,13 @@ export default function Profile({ go }) {
     } catch (e) { setMsg(e.message) }
   }
 
-  const handleBindPhone = async () => {
+  const handleBindEmail = async () => {
     try {
-      const r = await updatePhone(phone, code)
+      const r = await updateEmail(email, code)
       if (r.code === 0) {
-        const next = { ...userInfo, phone }
+        const next = { ...userInfo, email }
         setUserInfo(next); setUserInfoState(next)
-        setMsg('手机号绑定成功')
+        setMsg('邮箱绑定成功')
       } else setMsg(r.msg || '绑定失败')
     } catch (e) { setMsg(e.message) }
   }
@@ -228,19 +228,19 @@ export default function Profile({ go }) {
           <h2 className="card-title">账号设置</h2>
 
           <div className="form-row">
-            <div className="form-label">手机号</div>
+            <div className="form-label">邮箱</div>
             <div className="form-value">
-              {hasPhone ? (
-                <span className="value-text">{maskPhone(userInfo.phone)}</span>
+              {hasEmail ? (
+                <span className="value-text">{maskEmail(userInfo.email)}</span>
               ) : (
                 <div className="bind-phone">
-                  <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="请输入手机号" />
+                  <input className="input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="请输入邮箱" />
                   <div className="row">
                     <input className="input" value={code} onChange={(e) => setCode(e.target.value)} placeholder="6 位验证码" />
                     <button className="btn btn-ghost btn-sm" onClick={handleSendSms} disabled={countdown > 0}>
                       {countdown > 0 ? countdown + 's' : '获取验证码'}
                     </button>
-                    <button className="btn btn-primary btn-sm" onClick={handleBindPhone}>绑定</button>
+                    <button className="btn btn-primary btn-sm" onClick={handleBindEmail}>绑定</button>
                   </div>
                 </div>
               )}
@@ -269,7 +269,7 @@ export default function Profile({ go }) {
           <div className="error">{msg}</div>
         </section>
 
-        <p className="profile-note">免费用户容量 1GB；头像保存在本地浏览器，手机号/用户名修改会写入后端数据库。</p>
+        <p className="profile-note">免费用户容量 1GB；头像保存在本地浏览器，邮箱/用户名修改会写入后端数据库。</p>
       </main>
 
       <div className="float-btns">

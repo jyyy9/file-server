@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import {
   listFiles, listDeletedFiles, upload, downloadFile,
   removeFile, restoreFile, purgeFile, clearToken, getUserInfo, getProfile,
-  getAvatar, maskPhone,
+  getAvatar, maskEmail,
 } from '../api.js'
 import {
   HomeIcon, ImageIcon, VideoIcon, DocIcon, BoxIcon, TrashIcon,
@@ -57,7 +57,7 @@ export default function Main({ go }) {
   const fileInput = useRef(null)
 
   const [userInfo, setUserInfoState] = useState(getUserInfo())
-  const displayName = userInfo.phone ? maskPhone(userInfo.phone) : (userInfo.username || '用户')
+  const displayName = userInfo.email ? maskEmail(userInfo.email) : (userInfo.username || '用户')
   const totalSize = files.reduce((s, f) => s + Number(f.filesize || 0), 0)
   const usedPercent = Math.min(100, Math.round((totalSize / MAX_CAPACITY) * 100))
 

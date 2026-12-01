@@ -40,3 +40,6 @@ Thumbs.db
 __pycache__/
 *.pyc
 .distributed-local/
+
+# Node 桥接依赖
+web/bridge/node_modules/
