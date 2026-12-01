@@ -87,6 +87,8 @@ public:
     // ── 回收站 ─────────────────────────────────────────────────────
     std::vector<database::FileInfoPtr> ListDeleted(int64_t user_id);
     bool Restore(int64_t file_id, int64_t user_id);
+    // 永久删除：仅允许删除回收站中的文件（status=2），同时删除磁盘文件
+    bool Purge(int64_t file_id, int64_t user_id);
 
 private:
     static std::string SanitizeFilename(const std::string& filename);

@@ -263,5 +263,20 @@ bool FileService::Restore(int64_t file_id, int64_t user_id) {
     return true;
 }
 
+// ── 回收站：永久删除（硬删除）──────────────────────────────────────
+bool FileService::Purge(int64_t file_id, int64_t user_id) {
+    auto info = file_dao_->FindById(file_id);
+    if (!info || info->user_id != user_id) return false;
+    // 只有回收站中的文件（status=2）才能永久删除，防止误删正常文件
+    if (info->status != 2) {
+        LOG_WARNING("永久删除被拒绝：文件不在回收站 id=" + std::to_string(file_id));
+        return false;
+    }
+    storage_->DeleteFile(info->filepath);
+    bool ok = file_dao_->HardDelete(file_id);
+    LOG_INFO("文件已永久删除: id=" + std::to_string(file_id) + ", ok=" + (ok ? "1" : "0"));
+    return ok;
+}
+
 }  // namespace services
 }  // namespace fileserver

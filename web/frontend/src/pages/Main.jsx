@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import {
   listFiles, listDeletedFiles, upload, downloadFile,
-  removeFile, restoreFile, clearToken, getUserInfo, getProfile,
+  removeFile, restoreFile, purgeFile, clearToken, getUserInfo, getProfile,
   getAvatar, maskPhone,
 } from '../api.js'
 import {
@@ -108,6 +108,10 @@ export default function Main({ go }) {
   const handleRestore = async (f) => {
     try { await restoreFile(f.id); refresh(); refreshDeleted() } catch (e) { handleError(e) }
   }
+  const handlePurge = async (f) => {
+    if (!window.confirm(`永久删除「${f.filename}」后将无法恢复，确定吗？`)) return
+    try { await purgeFile(f.id); refresh(); refreshDeleted() } catch (e) { handleError(e) }
+  }
   const logout = () => { clearToken(); go('welcome') }
   const notReady = () => console.info('[main] 演示功能未接入')
 
@@ -196,7 +200,10 @@ export default function Main({ go }) {
                 <span className="muted">{f.create_time}</span>
                 <span className="file-actions">
                   {isRecycle ? (
-                    <button className="link-btn gold" onClick={() => handleRestore(f)}>恢复</button>
+                    <>
+                      <button className="link-btn" onClick={() => handleRestore(f)}>恢复</button>
+                      <button className="link-btn danger" onClick={() => handlePurge(f)}>永久删除</button>
+                    </>
                   ) : (
                     <>
                       <button className="link-btn" onClick={() => handleDownload(f)}>下载</button>

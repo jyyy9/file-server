@@ -306,6 +306,30 @@ bool FileDAO::SoftDelete(int64_t file_id) {
     return UpdateStatus(file_id, 2);
 }
 
+// ── 硬删除（永久删除记录）────────────────────────────────────────
+bool FileDAO::HardDelete(int64_t file_id) {
+    auto conn = pool_->GetConnection();
+    if (!conn) return false;
+
+    const char* sql = "DELETE FROM file_info WHERE id = ?";
+    MYSQL_STMT* stmt = mysql_stmt_init(conn.get());
+    if (!stmt) return false;
+    if (mysql_stmt_prepare(stmt, sql, std::strlen(sql)) != 0) {
+        mysql_stmt_close(stmt);
+        return false;
+    }
+
+    MYSQL_BIND bind[1];
+    std::memset(bind, 0, sizeof(bind));
+    bind[0].buffer_type = MYSQL_TYPE_LONGLONG;
+    bind[0].buffer      = &file_id;
+
+    bool ok = (mysql_stmt_bind_param(stmt, bind) == 0 &&
+               mysql_stmt_execute(stmt) == 0);
+    mysql_stmt_close(stmt);
+    return ok;
+}
+
 // ── 查找未完成的上传（断点续传匹配）──────────────────────────────
 FileInfoPtr FileDAO::FindIncompleteByKey(int64_t user_id,
                                           const std::string& filename,

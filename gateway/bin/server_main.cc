@@ -259,6 +259,15 @@ int main() {
                   : MakeResponse(req, -1, "恢复失败");
     });
 
+    router.Register("purge", [&](const protocol::Message& req) {
+        int64_t uid = GetUserIdFromToken(GetToken(req), &user_svc);
+        if (uid <= 0) return MakeResponse(req, -1, "认证失败");
+        auto j = req.GetJson();
+        bool ok = file_svc.Purge(j["file_id"], uid);
+        return ok ? MakeResponse(req, 0, "已永久删除")
+                  : MakeResponse(req, -1, "永久删除失败");
+    });
+
     // ── 网络层 ──────────────────────────────────────────────────
     muduo::net::EventLoop loop;
     g_loop = &loop;

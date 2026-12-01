@@ -159,6 +159,13 @@ int main() {
         return r;
     });
 
+    server.RegisterMethod("Purge", [&](const nlohmann::json& args) {
+        bool ok = file_svc.Purge(args["file_id"], args["user_id"]);
+        nlohmann::json r;
+        r["code"] = ok ? 0 : -1;
+        return r;
+    });
+
     server.Start();
 
     // ── ZooKeeper 注册 ──────────────────────────────────────────

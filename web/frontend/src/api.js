@@ -111,6 +111,10 @@ export async function restoreFile(id) {
   const r = await request('/restore/' + id, { method: 'POST' });
   if (r.code !== 0) throw new Error(r.msg || '恢复失败');
 }
+export async function purgeFile(id) {
+  const r = await request('/purge/' + id, { method: 'DELETE' });
+  if (r.code !== 0) throw new Error(r.msg || '永久删除失败');
+}
 
 // 上传：用 XMLHttpRequest 以便监听 upload.onprogress 显示进度
 export function upload(file, onProgress) {

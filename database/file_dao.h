@@ -47,6 +47,9 @@ public:
     // 软删除 (status = 2)
     bool SoftDelete(int64_t file_id);
 
+    // 硬删除（物理删除数据库记录，仅用于回收站永久删除）
+    bool HardDelete(int64_t file_id);
+
     // ── 断点续传 ─────────────────────────────────────────────────
     // 查找用户某个未完成的上传（用于续传）
     // 匹配条件: user_id + filename + filesize + md5 完全相同 + status=0
