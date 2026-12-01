@@ -142,7 +142,7 @@ export default function Profile({ go }) {
   return (
     <div className="profile-page">
       <header className="profile-header">
-        <svg className="profile-scenery" viewBox="0 0 1200 340" preserveAspectRatio="none">
+        <svg className="profile-scenery" viewBox="0 0 1200 340" preserveAspectRatio="xMidYMid slice">
           <circle cx="1080" cy="52" r="22" fill="#e8c06a" opacity="0.35" />
           <path d="M132 44 a19 19 0 1 0 23 30 a15 15 0 0 1 -23 -30 z" fill="#e8c06a" opacity="0.35" />
           <circle cx="120" cy="46" r="1.8" fill="#e8c06a" opacity="0.55" />
