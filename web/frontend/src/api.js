@@ -77,7 +77,6 @@ export function register(phone, code, username, password) {
   return postJson('/register', { phone, code, username, password });
 }
 export async function getProfile() {
-  console.log('[api] GET /profile')
   const r = await request('/profile')
   if (r && r.code === 0) {
     const info = { username: r.username || '', phone: r.phone || '' }
@@ -115,8 +114,8 @@ export async function restoreFile(id) {
 
 // 上传：用 XMLHttpRequest 以便监听 upload.onprogress 显示进度
 export function upload(file, onProgress) {
+  console.log(`[api] POST /upload (${file.name}, ${file.size} bytes)`)
   return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
     xhr.open('POST', BASE + '/upload');
     xhr.setRequestHeader('x-token', getToken());
     xhr.setRequestHeader('x-filename', encodeURIComponent(file.name));
@@ -153,7 +152,7 @@ export function upload(file, onProgress) {
 
 // 下载：fetch 二进制后触发浏览器保存；错误响应（JSON）会抛错而非保存
 export async function downloadFile(id, filename) {
-  console.log(`[api] GET /download/${id}`);
+  console.log(`[api] GET /download/${id} (${filename || ''})`);
   const res = await fetch(BASE + '/download/' + id, { headers: { 'x-token': getToken() } });
   if (res.status === 401) {
     console.warn('[api] 下载 401 未登录');
