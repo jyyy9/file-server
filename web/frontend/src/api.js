@@ -76,6 +76,16 @@ export function loginUser(username, password) {
 export function register(phone, code, username, password) {
   return postJson('/register', { phone, code, username, password });
 }
+export async function getProfile() {
+  const r = await request('/profile')
+  if (r.code === 0) {
+    const info = { username: r.username || '', phone: r.phone || '' }
+    setUserInfo(info)
+    return info
+  }
+  throw new Error(r.msg || '获取用户资料失败')
+}
+
 export function updatePhone(phone, code) {
   return postJson('/update-phone', { phone, code });
 }

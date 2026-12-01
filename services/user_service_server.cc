@@ -84,6 +84,16 @@ int main() {
         return r;
     });
 
+    server.RegisterMethod("GetProfile", [&](const nlohmann::json& args) {
+        auto user = user_svc.GetUserById(args.value("user_id", 0LL));
+        nlohmann::json r;
+        if (!user) { r["code"] = -1; r["msg"] = "用户不存在"; return r; }
+        r["code"] = 0;
+        r["username"] = user->username;
+        r["phone"] = user->phone;
+        return r;
+    });
+
     server.RegisterMethod("UpdatePhone", [&](const nlohmann::json& args) {
         bool ok = user_svc.UpdatePhone(args.at("user_id"), args.value("phone",""));
         nlohmann::json r;

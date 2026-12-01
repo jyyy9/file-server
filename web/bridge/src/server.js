@@ -97,6 +97,14 @@ export function start({ host = '127.0.0.1', port = 8081, backendHost = '127.0.0.
         return send(res, { code: 0, token: r.data.token, username: r.data.username, phone: r.data.phone });
       }
 
+      if (req.method === 'GET' && pathname === '/api/profile') {
+        const token = requireToken(req, res);
+        if (!token) return;
+        const r = await call({ cmd: 'profile', token }, Buffer.alloc(0), backendOpts);
+        if (r.code !== 0) return send(res, { code: r.code, msg: r.msg || '获取资料失败' });
+        return send(res, { code: 0, username: r.data.username, phone: r.data.phone });
+      }
+
       if (req.method === 'POST' && pathname === '/api/update-phone') {
         const token = requireToken(req, res);
         if (!token) return;

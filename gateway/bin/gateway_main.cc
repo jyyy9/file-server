@@ -173,6 +173,14 @@ int main() {
                             r.value("msg", ""), r);
     });
 
+    router.Register("profile", [&](const protocol::Message& req) {
+        auto j = req.GetJson();
+        int64_t uid = VerifyToken(sd, j.value("token", ""));
+        if (uid <= 0) return MakeResponse(req, -1, "认证失败");
+        auto r = CallRpc(sd, "UserService", "GetProfile", {{"user_id", uid}});
+        return MakeResponse(req, r.value("code", -1), r.value("msg", ""), r);
+    });
+
     router.Register("update_phone", [&](const protocol::Message& req) {
         auto j = req.GetJson();
         int64_t uid = VerifyToken(sd, j.value("token", ""));

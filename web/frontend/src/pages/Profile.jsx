@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import {
-  listFiles, getUserInfo, getAvatar, setAvatar, maskPhone,
+  listFiles, getUserInfo, getProfile, getAvatar, setAvatar, maskPhone,
   sendSms, updatePhone, updateUsername, setUserInfo,
 } from '../api.js'
 
@@ -91,6 +91,7 @@ export default function Profile({ go }) {
 
   useEffect(() => {
     listFiles().then(setFiles).catch(() => {})
+    getProfile().then(setUserInfoState).catch(() => {})
   }, [])
 
   const handleAvatar = (e) => {

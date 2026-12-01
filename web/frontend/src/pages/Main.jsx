@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import {
   listFiles, listDeletedFiles, upload, downloadFile,
-  removeFile, restoreFile, clearToken, getUserInfo,
+  removeFile, restoreFile, clearToken, getUserInfo, getProfile,
   getAvatar, maskPhone,
 } from '../api.js'
 import {
@@ -56,7 +56,7 @@ export default function Main({ go }) {
   const [avatar] = useState(getAvatar())
   const fileInput = useRef(null)
 
-  const userInfo = getUserInfo()
+  const [userInfo, setUserInfoState] = useState(getUserInfo())
   const displayName = userInfo.phone ? maskPhone(userInfo.phone) : (userInfo.username || '用户')
   const totalSize = files.reduce((s, f) => s + Number(f.filesize || 0), 0)
   const usedPercent = Math.min(100, Math.round((totalSize / MAX_CAPACITY) * 100))
@@ -76,7 +76,12 @@ export default function Main({ go }) {
   const refreshDeleted = async () => {
     try { setDeleted(await listDeletedFiles()) } catch (e) { handleError(e) }
   }
-  useEffect(() => { refresh(); refreshDeleted() }, [])
+  useEffect(() => {
+    getProfile().then(setUserInfoState).catch(() => {})
+    refresh()
+    refreshDeleted()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const handleUpload = async (e) => {
     const file = e.target.files[0]

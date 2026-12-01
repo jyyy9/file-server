@@ -125,6 +125,15 @@ int main() {
             {{"token", token}, {"username", uname}, {"phone", phone}});
     });
 
+    router.Register("profile", [&](const protocol::Message& req) {
+        int64_t uid = GetUserIdFromToken(GetToken(req), &user_svc);
+        if (uid <= 0) return MakeResponse(req, -1, "认证失败");
+        auto user = user_svc.GetUserById(uid);
+        if (!user) return MakeResponse(req, -1, "用户不存在");
+        return MakeResponse(req, 0, "ok",
+            {{"username", user->username}, {"phone", user->phone}});
+    });
+
     router.Register("update_phone", [&](const protocol::Message& req) {
         int64_t uid = GetUserIdFromToken(GetToken(req), &user_svc);
         if (uid <= 0) return MakeResponse(req, -1, "认证失败");
