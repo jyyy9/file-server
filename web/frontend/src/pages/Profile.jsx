@@ -24,10 +24,10 @@ function PencilIcon() {
 
 function ChatIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-      <circle cx="9" cy="10" r="0.5" fill="currentColor" />
-      <circle cx="15" cy="10" r="0.5" fill="currentColor" />
+      <circle cx="9" cy="10" r="1.5" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="10" r="1.5" fill="currentColor" stroke="none" />
     </svg>
   )
 }
@@ -115,11 +115,19 @@ export default function Profile({ go }) {
     <div className="profile-page">
       <header className="profile-header">
         <svg className="profile-scenery" viewBox="0 0 1200 280" preserveAspectRatio="none">
-          <circle cx="1060" cy="62" r="32" fill="#ffe9a8" opacity="0.8" />
+          <circle cx="1060" cy="58" r="30" fill="#ffe9a8" opacity="0.8" />
           <path d="M150 52 a24 24 0 1 0 28 38 a19 19 0 0 1 -28 -38 z" fill="#dfe9ff" opacity="0.8" />
-          <path d="M0 250 L220 130 L430 250 Z" fill="rgba(255,255,255,0.06)" />
-          <path d="M300 255 L560 120 L830 255 Z" fill="rgba(255,255,255,0.09)" />
-          <path d="M700 255 L950 150 L1200 255 Z" fill="rgba(255,255,255,0.12)" />
+          <circle cx="120" cy="48" r="2.5" fill="#ffffff" opacity="0.85" />
+          <circle cx="320" cy="90" r="2" fill="#ffffff" opacity="0.7" />
+          <circle cx="480" cy="40" r="2" fill="#ffffff" opacity="0.75" />
+          <circle cx="820" cy="70" r="2.5" fill="#ffffff" opacity="0.8" />
+          <line x1="600" y1="35" x2="660" y2="62" stroke="#ffffff" strokeWidth="1.5" opacity="0.55" strokeLinecap="round" />
+          <circle cx="660" cy="62" r="3" fill="#ffffff" opacity="0.9" />
+          <path d="M0 260 L110 190 L220 260 Z" fill="rgba(255,255,255,0.04)" />
+          <path d="M140 262 L300 160 L460 262 Z" fill="rgba(255,255,255,0.06)" />
+          <path d="M360 264 L540 140 L720 264 Z" fill="rgba(255,255,255,0.08)" />
+          <path d="M620 264 L820 150 L1020 264 Z" fill="rgba(255,255,255,0.09)" />
+          <path d="M920 262 L1090 185 L1200 250 Z" fill="rgba(255,255,255,0.11)" />
         </svg>
 
         <div className="profile-header-bar">
@@ -206,12 +214,14 @@ export default function Profile({ go }) {
       </div>
 
       <div className="float-btns">
-        <button className="float-feedback" onClick={() => setFloatMsg('在线反馈功能未接入（演示）')}>
-          <ChatIcon /> 在线反馈
-        </button>
-        <button className="float-mail" onClick={() => setFloatMsg('联系我们功能未接入（演示）')}>
-          <MailIcon />
-        </button>
+        <div className="float-item">
+          <div className="float-bubble"><ChatIcon /> 在线反馈</div>
+          <button className="float-circle" onClick={() => setFloatMsg('在线反馈功能未接入（演示）')}><ChatIcon /></button>
+        </div>
+        <div className="float-item">
+          <div className="float-bubble"><MailIcon /> 联系我们</div>
+          <button className="float-circle" onClick={() => setFloatMsg('联系我们功能未接入（演示）')}><MailIcon /></button>
+        </div>
       </div>
 
       {showVip && (
