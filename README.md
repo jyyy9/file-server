@@ -1,35 +1,30 @@
 # FileServer
 
-基于 muduo 主从 Reactor 模型的分布式文件管理服务，C++11 实现。
+基于 muduo 主从 Reactor 模型的分布式文件管理服务，C++11 实现；v2.0 新增 **React 浏览器前端（树洞存储）** 与 **Node 桥接服务**。
 
 ---
 
 ## 项目架构
 
 ```
-┌─────────────────────────────────────────────────────┐
-│                      Client                         │
-│           (交互式命令行 / FileClient SDK)            │
-└──────────────────────┬──────────────────────────────┘
-                       │ 自定义二进制协议 (Header+JSON+Binary)
-                       ▼
-┌─────────────────────────────────────────────────────┐
-│                    Gateway                          │
-│   muduo TcpServer (4 Sub Reactor)                  │
-│   ├── Decoder (粘包/半包)                           │
-│   ├── BusinessProcessor (IO→Task→ThreadPool)       │
-│   └── RequestRouter (cmd→handler)                  │
-└──┬──────────────┬──────────────┬───────────────────┘
-   │              │              │
-   ▼              ▼              ▼
-┌─────────┐  ┌─────────┐  ┌──────────────┐
-│  User   │  │  File   │  │   Storage    │
-│ Service │  │ Service │  │   Service    │
-└────┬────┘  └────┬────┘  └──────┬───────┘
-     │            │              │
-     ▼            ▼              ▼
-   MySQL       MySQL          Disk
+浏览器 (React + Vite)  ──HTTP/JSON + 文件流──►  Node 桥接服务 (:8081)
+                                                    │ 自定义二进制协议
+                                                    ▼
+命令行客户端 ────────────自定义二进制协议──────────► Gateway (:8080)
+                                                    │
+                       ┌────────────────────────────┼────────────────────────────┐
+                       ▼                            ▼                            ▼
+                 ┌─────────┐                 ┌─────────┐                ┌──────────────┐
+                 │  User   │                 │  File   │                │   Storage    │
+                 │ Service │                 │ Service │                │   Service    │
+                 └────┬────┘                 └────┬────┘                └──────┬───────┘
+                      │                           │                            │
+                      ▼                           ▼                            ▼
+                    MySQL                       MySQL                         Disk
 ```
+
+- 浏览器不能直接说自定义 TCP 协议，因此由 **Node 桥接服务** 把 HTTP 翻译成二进制协议，并托管前端静态文件。
+- 命令行客户端与浏览器共用同一套 C++ 后端，两种入口并存。
 
 ---
 
@@ -92,13 +87,31 @@ FileServer/
 │   ├── console_ui.h/.cc              # 终端菜单 + 进度条
 │   └── main.cpp                      # 入口
 │
-└── test/          1,709 行           # 测试
-    ├── main.cpp                      # 单元测试 (日志/线程池/公共类型)
-    ├── protocol_test.cc              # 协议测试 (单消息/粘包/半包)
-    ├── threadpool_stress_test.cc     # 线程池压力 (10000任务)
-    ├── user_auth_test.cc             # 用户认证测试 (注册/登录/Token)
-    ├── file_service_test.cc          # 文件服务测试 (上传/下载/MD5/断点续传)
-    └── integration_test.cc           # 端到端集成测试 (4场景)
+├── test/          1,709 行           # 测试
+│   ├── main.cpp                      # 单元测试 (日志/线程池/公共类型)
+│   ├── protocol_test.cc              # 协议测试 (单消息/粘包/半包)
+│   ├── threadpool_stress_test.cc     # 线程池压力 (10000任务)
+│   ├── user_auth_test.cc             # 用户认证测试 (注册/登录/Token/手机号)
+│   ├── file_service_test.cc          # 文件服务测试 (上传/下载/MD5/断点续传)
+│   └── integration_test.cc           # 端到端集成测试 (5场景)
+│
+├── web/                              # 浏览器前端 (v2.0)
+│   ├── bridge/                       # Node 桥接服务
+│   │   ├── src/wire.js               # 二进制协议编解码 (24B 头 + CRC32)
+│   │   ├── src/backend.js            # 二进制协议客户端 → C++ 网关
+│   │   ├── src/files.js              # 上传/下载(4MiB分块)/列表/删除/回收站
+│   │   ├── src/sms.js                # 模拟短信验证码
+│   │   ├── src/server.js             # HTTP API + 静态托管
+│   │   └── test/                     # node:test 单元/集成测试
+│   └── frontend/                     # React + Vite 前端
+│       ├── src/pages/Welcome.jsx     # 欢迎页
+│       ├── src/pages/Login.jsx       # 登录弹窗（手机号 / 用户名密码）
+│       ├── src/pages/Register.jsx    # 注册（手机号+验证码+用户名+密码）
+│       ├── src/pages/Main.jsx        # 文件主页（分类/搜索/上传/下载/回收站）
+│       ├── src/pages/Profile.jsx     # 个人中心
+│       └── src/api.js, icons.jsx     # HTTP 封装 + 单色图标
+│
+└── docs/                             # 设计文档（含前端设计/实施计划）
 ```
 
 ---
@@ -130,6 +143,8 @@ FileServer/
 | OpenSSL | MD5校验 | sudo apt install libssl-dev |
 | ZooKeeper | 服务注册发现 (可选, 微服务模式) | sudo apt install libzookeeper-mt-dev zookeeper |
 | pthread | 多线程 | 系统自带 |
+| Node.js ≥ 20.15 | Web 桥接服务 + 前端构建 | https://nodejs.org/ (需 `zlib.crc32`) |
+| npm | 安装前端依赖 | 随 Node 安装 |
 
 ---
 
@@ -272,6 +287,60 @@ sudo /usr/share/zookeeper/bin/zkServer.sh start
 
 ---
 
+### Web 前端「树洞存储」（v2.0）
+
+浏览器端不直接使用二进制协议，由 **Node 桥接服务**（`web/bridge`）转换为 `cmd + JSON` 请求转发给 C++ 网关，并同时托管前端构建产物。
+
+```bash
+# 1. 先启动 C++ 后端（单体或微服务均可，监听 8080）
+
+# 2. 启动桥接服务（默认 127.0.0.1:8081，需 Node ≥ 20.15）
+cd web/bridge && node src/server.js
+
+# 3a. 生产模式：构建前端后由桥接直接托管
+cd web/frontend && npm install && npm run build
+# 浏览器打开 http://127.0.0.1:8081/
+
+# 3b. 开发模式：Vite 热更新（/api 自动代理到 8081）
+cd web/frontend && npm install && npm run dev
+# 浏览器打开 http://127.0.0.1:5173/
+```
+
+功能：
+
+- **注册**：手机号 + 短信验证码 + 用户名 + 密码（全必填，手机号 11 位、唯一）
+- **登录**：手机号 + 验证码，或用户名 + 密码；登录后自动以数据库资料为准刷新用户信息
+- **文件管理**：分类（图片/视频/文档/其它）、搜索、上传（进度条）、下载、删除
+- **回收站**：软删除（移入回收站，可恢复）与永久删除（删记录 + 删磁盘文件）分离
+- **个人中心**：头像（保存在浏览器本地）、修改用户名、绑定手机号
+
+> 短信验证码为**模拟实现**：不真正发短信，6 位验证码打印在桥接服务日志里（`[模拟短信] 向 138… 发送验证码: 123456`），演示时查看该终端即可。接入真实短信只需替换 `web/bridge/src/sms.js` 的发送逻辑。
+
+主要 HTTP 接口（桥接层）：
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/api/send-sms` | 发送验证码（打印日志） |
+| POST | `/api/register` | 注册（校验验证码） |
+| POST | `/api/login` | 用户名密码登录 |
+| POST | `/api/login-phone` | 手机号验证码登录 |
+| GET | `/api/profile` | 当前用户资料（依 token） |
+| POST | `/api/update-phone` | 绑定/修改手机号（需验证码） |
+| POST | `/api/update-username` | 修改用户名（数字/字母/下划线） |
+| GET | `/api/files` | 文件列表 |
+| POST | `/api/upload` | 上传文件（`x-filename` 为 URL 编码文件名） |
+| GET | `/api/download/:id` | 下载文件 |
+| DELETE | `/api/files/:id` | 软删除（进回收站） |
+| GET | `/api/recycle` | 回收站列表 |
+| POST | `/api/restore/:id` | 恢复文件 |
+| DELETE | `/api/purge/:id` | 永久删除（仅回收站内文件） |
+
+认证方式：登录返回 token，前端存放在 `localStorage`，请求头 `x-token` 传递。
+
+UI 说明：配色为「白底 + 浅蓝 + 深蓝骨架」（`#163A5F` / `#DFF3FF` / `#B8E0F9`），品牌图标为地球（`web/frontend/public/favicon.svg`）。
+
+---
+
 ## 测试
 
 ```bash
@@ -281,6 +350,9 @@ sudo /usr/share/zookeeper/bin/zkServer.sh start
 ./test/user_auth_test           # 用户认证 (需MySQL)
 ./test/file_service_test        # 文件上传/下载/断点续传 (需MySQL)
 ./test/integration_test         # 端到端集成测试 (需服务端运行)
+
+# 桥接层测试（需 C++ 后端运行在 8080）
+cd web/bridge && node --test
 ```
 
 ---
@@ -301,6 +373,8 @@ sudo /usr/share/zookeeper/bin/zkServer.sh start
 | RPC | 自研 mprpc (muduo + 二进制协议 + promise/future) |
 | 服务发现 | ZooKeeper (临时顺序节点) |
 | 内存管理 | shared_ptr/weak_ptr + RAII |
+| Web 前端 | React 18 + Vite（树洞存储 UI） |
+| Web 桥接 | Node.js（HTTP/JSON ↔ 二进制协议、静态托管、模拟短信） |
 
 ---
 
@@ -311,6 +385,7 @@ sudo /usr/share/zookeeper/bin/zkServer.sh start
 - **禁止整文件加载到内存**: 按 4MB chunk 流式读写
 - **控制面与数据面分离**: 元数据走 RPC, 大文件 chunk 走直连 TCP
 - **路径规则**: `{root}/{user_id}/{YYYYMMDD}_{HHmmss}_{sanitized_name}`
+- **协议不替换**: 浏览器通过 Node 桥接复用同一套二进制协议，C++ 后端不感知 HTTP
 
 ## 新增：分布式对象存储原型
 
