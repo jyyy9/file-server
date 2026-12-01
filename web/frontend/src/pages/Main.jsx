@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import {
   listFiles, listDeletedFiles, upload, downloadFile,
   removeFile, restoreFile, clearToken, getUserInfo,
+  getAvatar, maskPhone,
 } from '../api.js'
 
 const CATEGORIES = ['首页', '图片', '视频', '文档', '其它']
@@ -32,10 +33,12 @@ export default function Main({ go }) {
   const [uploading, setUploading] = useState(null)
   const [error, setError] = useState('')
   const [showMenu, setShowMenu] = useState(false)
+  const [showHelp, setShowHelp] = useState(false)
+  const [avatar] = useState(getAvatar())
   const fileInput = useRef(null)
 
   const userInfo = getUserInfo()
-  const displayName = userInfo.username || userInfo.phone || '用户'
+  const displayName = userInfo.phone ? maskPhone(userInfo.phone) : (userInfo.username || '用户')
 
   const handleError = (e) => {
     console.error('[main] 错误:', e)
@@ -105,11 +108,13 @@ export default function Main({ go }) {
 
           <div className="user-box" onMouseEnter={() => setShowMenu(true)} onMouseLeave={() => setShowMenu(false)}>
             <span className="user-greet">你好，{displayName}</span>
-            <div className="avatar">{displayName.slice(0, 1)}</div>
+            <div className="avatar">
+              {avatar ? <img src={avatar} alt="头像" /> : displayName.slice(0, 1)}
+            </div>
             {showMenu && (
               <div className="user-menu">
-                <div className="user-menu-item">用户名：{userInfo.username || '未设置'}</div>
-                <div className="user-menu-item">手机号：{userInfo.phone || '未设置'}</div>
+                <button className="user-menu-item" onClick={() => { setShowMenu(false); go('profile') }}>个人主页</button>
+                <button className="user-menu-item" onClick={() => { setShowMenu(false); setShowHelp(true) }}>帮助中心</button>
                 <div className="user-menu-divider" />
                 <button className="user-menu-item logout" onClick={logout}>退出登录</button>
               </div>
@@ -154,6 +159,20 @@ export default function Main({ go }) {
 
         <footer className="storage">存储：共 {files.length} 个文件 · 回收站 {deleted.length} 个</footer>
       </div>
+
+      {showHelp && (
+        <div className="modal-overlay" onClick={() => setShowHelp(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h2 className="modal-title">帮助中心</h2>
+            <p style={{ color: '#9fb3d1', lineHeight: 1.7 }}>
+              树洞存储是一个文件上传 / 下载 / 管理的演示系统。<br />
+              支持上传、下载、删除（进回收站）、文件分类。<br />
+              登录方式：手机号 + 验证码，或用户名 + 密码。
+            </p>
+            <button className="btn btn-primary btn-block" onClick={() => setShowHelp(false)}>知道了</button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

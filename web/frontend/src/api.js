@@ -16,6 +16,16 @@ export function setUserInfo(info) {
 export function getUserInfo() {
   try { return JSON.parse(localStorage.getItem('userInfo') || '{}'); } catch { return {}; }
 }
+export function setAvatar(dataUrl) {
+  localStorage.setItem('avatar', dataUrl);
+}
+export function getAvatar() {
+  return localStorage.getItem('avatar') || '';
+}
+export function maskPhone(p) {
+  if (!p || p.length < 7) return p || '';
+  return p.slice(0, 3) + '****' + p.slice(-4);
+}
 
 async function request(path, options = {}) {
   const method = (options.method || 'GET').toUpperCase();
