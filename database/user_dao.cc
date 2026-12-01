@@ -111,7 +111,7 @@ UserPtr UserDAO::FindByUsername(const std::string& username) {
     auto conn = pool_->GetConnection();
     if (!conn) return nullptr;
 
-    const char* sql = "SELECT id, username, password, token, create_time "
+    const char* sql = "SELECT id, username, password, token, phone, create_time "
                       "FROM user WHERE username = ?";
 
     MYSQL_STMT* stmt = mysql_stmt_init(conn.get());
@@ -143,10 +143,12 @@ UserPtr UserDAO::FindByUsername(const std::string& username) {
     char token_buf[129] = {0};
     char time_buf[32] = {0};
 
-    MYSQL_BIND result[5];
+    char phone_buf[21] = {0};
+    unsigned long phone_len;
+
+    MYSQL_BIND result[6];
     std::memset(result, 0, sizeof(result));
     unsigned long name_len, pass_len, token_len, time_len;
-    bool is_null[5] = {0};
 
     result[0].buffer_type = MYSQL_TYPE_LONGLONG;
     result[0].buffer       = &id;
@@ -167,9 +169,14 @@ UserPtr UserDAO::FindByUsername(const std::string& username) {
     result[3].length       = &token_len;
 
     result[4].buffer_type = MYSQL_TYPE_STRING;
-    result[4].buffer       = time_buf;
-    result[4].buffer_length = sizeof(time_buf) - 1;
-    result[4].length       = &time_len;
+    result[4].buffer       = phone_buf;
+    result[4].buffer_length = sizeof(phone_buf) - 1;
+    result[4].length       = &phone_len;
+
+    result[5].buffer_type = MYSQL_TYPE_STRING;
+    result[5].buffer       = time_buf;
+    result[5].buffer_length = sizeof(time_buf) - 1;
+    result[5].length       = &time_len;
 
     mysql_stmt_bind_result(stmt, result);
     mysql_stmt_store_result(stmt);
@@ -179,6 +186,7 @@ UserPtr UserDAO::FindByUsername(const std::string& username) {
         name_buf[name_len] = '\0';
         pass_buf[pass_len] = '\0';
         token_buf[token_len] = '\0';
+        phone_buf[phone_len] = '\0';
         time_buf[time_len] = '\0';
 
         user = std::make_shared<User>();
@@ -186,6 +194,7 @@ UserPtr UserDAO::FindByUsername(const std::string& username) {
         user->username = name_buf;
         user->password = pass_buf;
         user->token = token_buf;
+        user->phone = phone_buf;
         user->create_time = time_buf;
     }
 
@@ -288,7 +297,7 @@ UserPtr UserDAO::FindById(int64_t id) {
     auto conn = pool_->GetConnection();
     if (!conn) return nullptr;
 
-    const char* sql = "SELECT id, username, password, token, create_time "
+    const char* sql = "SELECT id, username, password, token, phone, create_time "
                       "FROM user WHERE id = ?";
 
     MYSQL_STMT* stmt = mysql_stmt_init(conn.get());
@@ -309,10 +318,10 @@ UserPtr UserDAO::FindById(int64_t id) {
 
     int64_t rid = 0;
     char name_buf[65] = {0}, pass_buf[129] = {0};
-    char token_buf[129] = {0}, time_buf[32] = {0};
-    unsigned long name_len, pass_len, token_len, time_len;
+    char token_buf[129] = {0}, phone_buf[21] = {0}, time_buf[32] = {0};
+    unsigned long name_len, pass_len, token_len, phone_len, time_len;
 
-    MYSQL_BIND result[5];
+    MYSQL_BIND result[6];
     std::memset(result, 0, sizeof(result));
     result[0].buffer_type = MYSQL_TYPE_LONGLONG;
     result[0].buffer       = &rid;
@@ -329,9 +338,13 @@ UserPtr UserDAO::FindById(int64_t id) {
     result[3].buffer_length = sizeof(token_buf) - 1;
     result[3].length       = &token_len;
     result[4].buffer_type = MYSQL_TYPE_STRING;
-    result[4].buffer       = time_buf;
-    result[4].buffer_length = sizeof(time_buf) - 1;
-    result[4].length       = &time_len;
+    result[4].buffer       = phone_buf;
+    result[4].buffer_length = sizeof(phone_buf) - 1;
+    result[4].length       = &phone_len;
+    result[5].buffer_type = MYSQL_TYPE_STRING;
+    result[5].buffer       = time_buf;
+    result[5].buffer_length = sizeof(time_buf) - 1;
+    result[5].length       = &time_len;
 
     mysql_stmt_bind_result(stmt, result);
     mysql_stmt_store_result(stmt);
@@ -341,12 +354,14 @@ UserPtr UserDAO::FindById(int64_t id) {
         name_buf[name_len] = '\0';
         pass_buf[pass_len] = '\0';
         token_buf[token_len] = '\0';
+        phone_buf[phone_len] = '\0';
         time_buf[time_len] = '\0';
         user = std::make_shared<User>();
         user->id = rid;
         user->username = name_buf;
         user->password = pass_buf;
         user->token = token_buf;
+        user->phone = phone_buf;
         user->create_time = time_buf;
     }
 
@@ -443,7 +458,7 @@ UserPtr UserDAO::FindByToken(const std::string& token) {
     auto conn = pool_->GetConnection();
     if (!conn) return nullptr;
 
-    const char* sql = "SELECT id, username, password, token, create_time "
+    const char* sql = "SELECT id, username, password, token, phone, create_time "
                       "FROM user WHERE token = ? AND token != ''";
 
     MYSQL_STMT* stmt = mysql_stmt_init(conn.get());
@@ -467,10 +482,10 @@ UserPtr UserDAO::FindByToken(const std::string& token) {
 
     int64_t id = 0;
     char name_buf[65] = {0}, pass_buf[129] = {0};
-    char token_buf[129] = {0}, time_buf[32] = {0};
-    unsigned long name_len, pass_len, token_len, time_len;
+    char token_buf[129] = {0}, phone_buf[21] = {0}, time_buf[32] = {0};
+    unsigned long name_len, pass_len, token_len, phone_len, time_len;
 
-    MYSQL_BIND result[5];
+    MYSQL_BIND result[6];
     std::memset(result, 0, sizeof(result));
     result[0].buffer_type = MYSQL_TYPE_LONGLONG;
     result[0].buffer       = &id;
@@ -487,9 +502,13 @@ UserPtr UserDAO::FindByToken(const std::string& token) {
     result[3].buffer_length = sizeof(token_buf) - 1;
     result[3].length       = &token_len;
     result[4].buffer_type = MYSQL_TYPE_STRING;
-    result[4].buffer       = time_buf;
-    result[4].buffer_length = sizeof(time_buf) - 1;
-    result[4].length       = &time_len;
+    result[4].buffer       = phone_buf;
+    result[4].buffer_length = sizeof(phone_buf) - 1;
+    result[4].length       = &phone_len;
+    result[5].buffer_type = MYSQL_TYPE_STRING;
+    result[5].buffer       = time_buf;
+    result[5].buffer_length = sizeof(time_buf) - 1;
+    result[5].length       = &time_len;
 
     mysql_stmt_bind_result(stmt, result);
     mysql_stmt_store_result(stmt);
@@ -499,12 +518,14 @@ UserPtr UserDAO::FindByToken(const std::string& token) {
         name_buf[name_len] = '\0';
         pass_buf[pass_len] = '\0';
         token_buf[token_len] = '\0';
+        phone_buf[phone_len] = '\0';
         time_buf[time_len] = '\0';
         user = std::make_shared<User>();
         user->id = id;
         user->username = name_buf;
         user->password = pass_buf;
         user->token = token_buf;
+        user->phone = phone_buf;
         user->create_time = time_buf;
     }
 
