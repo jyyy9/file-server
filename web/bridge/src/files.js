@@ -41,12 +41,15 @@ export async function purge(token, fileId, opts) {
 export async function upload(token, filename, buffer, opts) {
   const filesize = buffer.length;
   const checksum = md5(buffer);
+  const t0 = Date.now();
+  console.log(`[upload] start ${filename} (${filesize} bytes) md5=${checksum.slice(0, 8)}`);
   const start = await call(
     { cmd: 'upload_start', token, filename, filesize, md5: checksum },
     Buffer.alloc(0), opts);
   if (start.code !== 0) throw new Error('upload_start failed: ' + start.code);
   const fileId = start.data.file_id;
   let pos = Number(start.data.offset || 0);
+  console.log(`[upload] upload_start ok file_id=${fileId} offset=${pos} (+${Date.now() - t0}ms)`);
 
   while (pos < filesize) {
     const size = Math.min(CHUNK_SIZE, filesize - pos);
@@ -56,12 +59,15 @@ export async function upload(token, filename, buffer, opts) {
       chunk, opts);
     if (r.code !== 0) throw new Error('upload_data failed: ' + r.code);
     pos += size;
+    console.log(`[upload] chunk ok ${pos}/${filesize} (+${Date.now() - t0}ms)`);
   }
 
+  console.log(`[upload] all chunks sent, finalize... (+${Date.now() - t0}ms)`);
   const fin = await call(
     { cmd: 'upload_finalize', token, file_id: fileId },
     Buffer.alloc(0), opts);
   if (fin.code !== 0) throw new Error('upload_finalize failed: ' + fin.code);
+  console.log(`[upload] done file_id=${fileId} (${Date.now() - t0}ms)`);
   return fileId;
 }
 
