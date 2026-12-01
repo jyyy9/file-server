@@ -250,6 +250,74 @@ int main() {
     }
 
     // ═══════════════════════════════════════════════════════════════
+    // 测试 4.5: finalize 服务端 MD5 校验（内容被篡改应失败）
+    // ═══════════════════════════════════════════════════════════════
+    std::cout << "\n=== 测试 4.5: finalize MD5 校验（篡改应失败）===" << std::endl;
+    {
+        const std::string content = "0123456789ABCDEF-for-md5-check";
+        const std::string src = std::string(kStorageDir) + "/_test_md5_src.dat";
+        {
+            std::ofstream ofs(src, std::ios::binary);
+            ofs.write(content.data(), static_cast<std::streamsize>(content.size()));
+        }
+        std::string md5 = FileMD5(src);
+
+        auto st = file_svc.UploadStart(kTestUserId, "md5_check.dat",
+                                       static_cast<int64_t>(content.size()), md5);
+        int64_t fid = st.file_id;
+        file_svc.UploadData(fid, kTestUserId, content, 0);
+
+        // 找到磁盘上的实际文件并篡改 1 个字节（大小不变）
+        auto info = file_svc.GetFileInfo(fid);
+        std::string abs = storage.GetAbsolutePath(info->filepath);
+        {
+            std::fstream fs(abs, std::ios::in | std::ios::out | std::ios::binary);
+            fs.seekp(0);
+            fs.put('X');
+        }
+
+        bool ok = file_svc.UploadFinalize(fid, kTestUserId);
+        if (!ok) {
+            std::cout << "  [通过] 内容被篡改，finalize 拒绝并返回失败" << std::endl;
+            passed++;
+        } else {
+            std::cout << "  [失败] 内容被篡改，finalize 仍然通过" << std::endl;
+            failed++;
+        }
+
+        file_svc.Delete(fid, kTestUserId);
+        std::remove(src.c_str());
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // 测试 4.6: finalize 正常文件 MD5 通过
+    // ═══════════════════════════════════════════════════════════════
+    std::cout << "\n=== 测试 4.6: finalize MD5 校验（正常应通过）===" << std::endl;
+    {
+        const std::string content = "correct-content-1234567890";
+        const std::string src = std::string(kStorageDir) + "/_test_md5_ok.dat";
+        {
+            std::ofstream ofs(src, std::ios::binary);
+            ofs.write(content.data(), static_cast<std::streamsize>(content.size()));
+        }
+        std::string md5 = FileMD5(src);
+        auto st = file_svc.UploadStart(kTestUserId, "md5_ok.dat",
+                                       static_cast<int64_t>(content.size()), md5);
+        int64_t fid = st.file_id;
+        file_svc.UploadData(fid, kTestUserId, content, 0);
+        bool ok = file_svc.UploadFinalize(fid, kTestUserId);
+        if (ok) {
+            std::cout << "  [通过] MD5 一致，finalize 成功" << std::endl;
+            passed++;
+        } else {
+            std::cout << "  [失败] MD5 一致却 finalize 失败" << std::endl;
+            failed++;
+        }
+        file_svc.Delete(fid, kTestUserId);
+        std::remove(src.c_str());
+    }
+
+    // ═══════════════════════════════════════════════════════════════
     // 测试 5: 下载并校验 MD5
     // ═══════════════════════════════════════════════════════════════
     std::cout << "\n=== 测试 5: 下载 + MD5 校验 ===" << std::endl;

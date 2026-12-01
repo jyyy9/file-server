@@ -5,6 +5,7 @@
 #include <sstream>
 #include <iomanip>
 #include <algorithm>
+#include <cctype>
 
 namespace fileserver {
 namespace services {
@@ -201,6 +202,19 @@ bool FileService::UploadFinalize(int64_t file_id, int64_t user_id) {
                     + std::to_string(disk_size)
                     + " < expected=" + std::to_string(info->filesize));
         return false;
+    }
+
+    // 服务端重新计算整文件 MD5，与客户端声明比对（大小相同不代表内容正确）
+    if (!info->md5.empty()) {
+        std::string actual = storage_->ComputeFileMD5(info->filepath);
+        std::string expected = info->md5;
+        for (auto& c : expected) c = static_cast<char>(::tolower(c));
+        if (actual.empty() || actual != expected) {
+            LOG_ERROR("UploadFinalize: MD5 校验失败 file_id=" + std::to_string(file_id)
+                      + ", expected=" + expected + ", actual=" + actual);
+            return false;
+        }
+        LOG_INFO("UploadFinalize: MD5 校验通过 " + actual);
     }
 
     file_dao_->UpdateStatus(file_id, 1);

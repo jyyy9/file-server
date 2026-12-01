@@ -62,6 +62,10 @@ public:
     // 获取文件在磁盘上的实际大小（字节）
     int64_t GetFileSize(const std::string& filepath);
 
+    // ── 校验 ─────────────────────────────────────────────────────
+    // 计算磁盘文件的完整 MD5（小写十六进制），失败返回空串
+    std::string ComputeFileMD5(const std::string& filepath) const;
+
     // 存储根目录
     const std::string& BasePath() const { return base_path_; }
 

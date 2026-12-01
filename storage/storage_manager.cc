@@ -3,8 +3,11 @@
 
 #include <fstream>
 #include <sstream>
+#include <iomanip>
+#include <vector>
 #include <cstdio>
 #include <sys/stat.h>
+#include <openssl/evp.h>
 
 namespace fileserver {
 namespace storage {
@@ -133,6 +136,44 @@ bool StorageManager::DeleteFile(const std::string& filepath) {
     }
     LOG_INFO("文件已删除: " + abspath);
     return true;
+}
+
+// ── 计算完整文件 MD5 ─────────────────────────────────────────────
+std::string StorageManager::ComputeFileMD5(const std::string& filepath) const {
+    std::string abspath = GetAbsolutePath(filepath);
+    std::ifstream fs(abspath, std::ios::binary);
+    if (!fs.is_open()) {
+        LOG_ERROR("ComputeFileMD5: 无法打开文件 " + abspath);
+        return "";
+    }
+
+    EVP_MD_CTX* ctx = EVP_MD_CTX_new();
+    if (!ctx) return "";
+    if (EVP_DigestInit_ex(ctx, EVP_md5(), nullptr) != 1) {
+        EVP_MD_CTX_free(ctx);
+        return "";
+    }
+
+    std::vector<char> buf(64 * 1024);
+    while (fs) {
+        fs.read(buf.data(), static_cast<std::streamsize>(buf.size()));
+        std::streamsize got = fs.gcount();
+        if (got > 0) EVP_DigestUpdate(ctx, buf.data(), static_cast<size_t>(got));
+    }
+
+    unsigned char digest[EVP_MAX_MD_SIZE];
+    unsigned int len = 0;
+    if (EVP_DigestFinal_ex(ctx, digest, &len) != 1) {
+        EVP_MD_CTX_free(ctx);
+        return "";
+    }
+    EVP_MD_CTX_free(ctx);
+
+    std::ostringstream oss;
+    for (unsigned int i = 0; i < len; ++i) {
+        oss << std::hex << std::setfill('0') << std::setw(2) << static_cast<int>(digest[i]);
+    }
+    return oss.str();
 }
 
 // ── 获取文件大小 ─────────────────────────────────────────────────
