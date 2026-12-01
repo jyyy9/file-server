@@ -116,6 +116,7 @@ export async function restoreFile(id) {
 export function upload(file, onProgress) {
   console.log(`[api] POST /upload (${file.name}, ${file.size} bytes)`)
   return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
     xhr.open('POST', BASE + '/upload');
     xhr.setRequestHeader('x-token', getToken());
     xhr.setRequestHeader('x-filename', encodeURIComponent(file.name));
