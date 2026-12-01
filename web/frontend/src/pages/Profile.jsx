@@ -15,9 +15,37 @@ function formatSize(bytes) {
 
 function PencilIcon() {
   return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#4b5563" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M12 20h9" />
       <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  )
+}
+
+function FolderIcon() {
+  return (
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#D49A38" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+    </svg>
+  )
+}
+
+function StorageIcon() {
+  return (
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#D49A38" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <ellipse cx="12" cy="5" rx="8" ry="3" />
+      <path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5" />
+      <path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6" />
+    </svg>
+  )
+}
+
+function DiskIcon() {
+  return (
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#D49A38" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="2" y="4" width="20" height="16" rx="2" />
+      <path d="M2 10h20" />
+      <circle cx="7" cy="15" r="1" fill="#D49A38" stroke="none" />
     </svg>
   )
 }
@@ -114,39 +142,52 @@ export default function Profile({ go }) {
   return (
     <div className="profile-page">
       <header className="profile-header">
-        <svg className="profile-scenery" viewBox="0 0 1200 280" preserveAspectRatio="none">
-          <circle cx="1070" cy="48" r="24" fill="#e8c06a" opacity="0.55" />
-          <path d="M140 40 a20 20 0 1 0 24 32 a16 16 0 0 1 -24 -32 z" fill="#e8c06a" opacity="0.5" />
-          <circle cx="120" cy="40" r="2" fill="#e8c06a" opacity="0.8" />
-          <circle cx="330" cy="76" r="1.6" fill="#e8c06a" opacity="0.6" />
-          <circle cx="520" cy="34" r="1.6" fill="#e8c06a" opacity="0.65" />
-          <circle cx="840" cy="58" r="2" fill="#e8c06a" opacity="0.7" />
-          <circle cx="960" cy="96" r="1.5" fill="#e8c06a" opacity="0.5" />
-          <line x1="610" y1="30" x2="650" y2="50" stroke="#e8c06a" strokeWidth="1.2" opacity="0.45" strokeLinecap="round" />
-          <circle cx="650" cy="50" r="2.2" fill="#e8c06a" opacity="0.75" />
+        <svg className="profile-scenery" viewBox="0 0 1200 340" preserveAspectRatio="none">
+          <circle cx="1080" cy="52" r="22" fill="#e8c06a" opacity="0.35" />
+          <path d="M132 44 a19 19 0 1 0 23 30 a15 15 0 0 1 -23 -30 z" fill="#e8c06a" opacity="0.35" />
+          <circle cx="120" cy="46" r="1.8" fill="#e8c06a" opacity="0.55" />
+          <circle cx="330" cy="86" r="1.4" fill="#e8c06a" opacity="0.45" />
+          <circle cx="520" cy="36" r="1.4" fill="#e8c06a" opacity="0.5" />
+          <circle cx="840" cy="64" r="1.8" fill="#e8c06a" opacity="0.5" />
+          <circle cx="960" cy="104" r="1.3" fill="#e8c06a" opacity="0.35" />
+          <line x1="610" y1="32" x2="648" y2="50" stroke="#e8c06a" strokeWidth="1" opacity="0.3" strokeLinecap="round" />
+          <circle cx="648" cy="50" r="2" fill="#e8c06a" opacity="0.5" />
 
-          <g fill="rgba(232,192,106,0.07)">
-            <path d="M60 270 L120 236 L180 270 Z" />
-            <path d="M150 270 L205 244 L260 270 Z" />
+          <g fill="rgba(232,192,106,0.05)">
+            <path d="M40 330 L120 292 L200 330 Z" />
+            <path d="M160 330 L225 300 L290 330 Z" />
           </g>
-          <g fill="rgba(232,192,106,0.09)">
-            <path d="M400 272 L470 230 L540 272 Z" />
-            <path d="M520 272 L585 240 L650 272 Z" />
-            <path d="M620 272 L680 248 L740 272 Z" />
+          <g fill="rgba(232,192,106,0.06)">
+            <path d="M400 332 L480 288 L560 332 Z" />
+            <path d="M530 332 L600 300 L670 332 Z" />
           </g>
-          <g fill="rgba(232,192,106,0.11)">
-            <path d="M860 274 L930 236 L1000 274 Z" />
-            <path d="M980 274 L1045 246 L1110 274 Z" />
+          <g fill="rgba(232,192,106,0.08)">
+            <path d="M880 334 L950 296 L1020 334 Z" />
+            <path d="M1000 334 L1065 304 L1130 334 Z" />
           </g>
         </svg>
 
         <div className="profile-header-inner">
-          <div className="profile-header-main">
-            <div className="profile-header-title">
-              个人中心
-              <button className="profile-back" onClick={() => go('main')}>返回网盘</button>
+          <div className="profile-header-title">
+            个人中心
+            <button className="profile-back" onClick={() => go('main')}>返回网盘</button>
+          </div>
+
+          <div className="profile-header-body">
+            <div className="profile-capacity">
+              <div className="capacity-text">容量：{formatSize(totalSize)} / 1GB</div>
+              <div className="capacity-bar"><div className="capacity-fill" style={{ width: usedPercent + '%' }} /></div>
+              {overLimit ? (
+                <div className="capacity-note warn">
+                  存储已满，请升级 VIP 扩容
+                  <button className="vip-link" onClick={() => setShowVip(true)}>升级VIP</button>
+                </div>
+              ) : (
+                <div className="capacity-note">免费用户最大 1GB，升级 VIP 可扩容</div>
+              )}
             </div>
-            <div className="profile-header-user">
+
+            <div className="profile-user">
               <div className="profile-avatar" onClick={() => fileInput.current.click()} title="点击更换头像">
                 {avatar ? <img src={avatar} alt="头像" /> : <span>{displayName.slice(0, 1)}</span>}
                 <div className="profile-avatar-edit">更换</div>
@@ -158,73 +199,75 @@ export default function Profile({ go }) {
               </div>
             </div>
           </div>
-
-          <div className="capacity">
-            <div className="capacity-text">容量：{formatSize(totalSize)} / 1GB</div>
-            <div className="capacity-bar"><div className="capacity-fill" style={{ width: usedPercent + '%' }} /></div>
-            {overLimit && (
-              <div className="capacity-warn">存储已满，请升级 VIP 扩容 <button className="vip-link" onClick={() => setShowVip(true)}>升级VIP</button></div>
-            )}
-          </div>
         </div>
       </header>
 
-      <div className="profile-content">
-        <section className="profile-section profile-stats-row">
-          <div className="profile-stat"><b>{files.length}</b><span>文件数</span></div>
-          <div className="profile-stat"><b>{formatSize(totalSize)}</b><span>已用空间</span></div>
-          <div className="profile-stat"><b>1 GB</b><span>总容量</span></div>
+      <main className="profile-main">
+        <section className="stat-card">
+          <div className="stat-col">
+            <FolderIcon />
+            <div className="stat-num">{files.length}</div>
+            <div className="stat-label">文件数</div>
+          </div>
+          <div className="stat-col">
+            <StorageIcon />
+            <div className="stat-num">{formatSize(totalSize)}</div>
+            <div className="stat-label">已用空间</div>
+          </div>
+          <div className="stat-col">
+            <DiskIcon />
+            <div className="stat-num">1 GB</div>
+            <div className="stat-label">总容量</div>
+          </div>
         </section>
 
-        <section className="profile-section">
-          <h2 className="profile-section-title">账号设置</h2>
-          <div className="account-list">
-            <div className="account-row">
-              <div className="account-label">手机号</div>
-              <div className="account-value">
-                {hasPhone ? (
-                  <span className="account-bound">{maskPhone(userInfo.phone)}</span>
-                ) : (
-                  <>
-                    <div className="row">
-                      <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="请输入手机号" />
-                      <button className="btn btn-ghost" onClick={handleSendSms} disabled={countdown > 0}>
-                        {countdown > 0 ? countdown + 's' : '获取验证码'}
-                      </button>
-                    </div>
-                    <div className="row" style={{ marginTop: 8 }}>
-                      <input className="input" value={code} onChange={(e) => setCode(e.target.value)} placeholder="6 位验证码" />
-                      <button className="btn btn-primary btn-sm" onClick={handleBindPhone}>绑定手机号</button>
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
+        <section className="profile-card">
+          <h2 className="card-title">账号设置</h2>
 
-            <div className="account-row">
-              <div className="account-label">用户名</div>
-              <div className="account-value">
-                {editing ? (
-                  <div className="username-edit">
-                    <input className="input" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} placeholder="仅数字、字母、下划线" />
-                    <div className="username-edit-actions">
-                      <button className="btn btn-primary btn-sm" onClick={handleUpdateUsername}>保存</button>
-                    </div>
+          <div className="form-row">
+            <div className="form-label">手机号</div>
+            <div className="form-value">
+              {hasPhone ? (
+                <span className="value-text">{maskPhone(userInfo.phone)}</span>
+              ) : (
+                <div className="bind-phone">
+                  <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="请输入手机号" />
+                  <div className="row">
+                    <input className="input" value={code} onChange={(e) => setCode(e.target.value)} placeholder="6 位验证码" />
+                    <button className="btn btn-ghost btn-sm" onClick={handleSendSms} disabled={countdown > 0}>
+                      {countdown > 0 ? countdown + 's' : '获取验证码'}
+                    </button>
+                    <button className="btn btn-primary btn-sm" onClick={handleBindPhone}>绑定</button>
                   </div>
-                ) : (
-                  <span>{userInfo.username || '未设置'}</span>
-                )}
-              </div>
-              <button className="icon-btn" title="修改用户名" onClick={() => { setNewUsername(userInfo.username || ''); setEditing(!editing) }}>
-                <PencilIcon />
-              </button>
+                </div>
+              )}
             </div>
           </div>
+
+          <div className="form-row">
+            <div className="form-label">用户名</div>
+            <div className="form-value">
+              {editing ? (
+                <div className="username-edit">
+                  <input className="input" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} placeholder="仅数字、字母、下划线" />
+                  <div className="username-edit-actions">
+                    <button className="btn btn-primary btn-sm" onClick={handleUpdateUsername}>保存</button>
+                  </div>
+                </div>
+              ) : (
+                <span className="value-text">{userInfo.username || '未设置'}</span>
+              )}
+            </div>
+            <button className="icon-btn" title="修改用户名" onClick={() => { setNewUsername(userInfo.username || ''); setEditing(!editing) }}>
+              <PencilIcon />
+            </button>
+          </div>
+
           <div className="error">{msg}</div>
         </section>
 
         <p className="profile-note">免费用户容量 1GB；头像保存在本地浏览器，手机号/用户名修改会写入后端数据库。</p>
-      </div>
+      </main>
 
       <div className="float-btns">
         <button className="float-circle" onClick={() => setFloatMsg('在线反馈功能未接入（演示）')}>

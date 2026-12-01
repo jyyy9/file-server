@@ -251,157 +251,203 @@
 .avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 
 /* ── 个人中心 ───────────────────────────── */
-.profile-page { min-height: 100vh; background: #f0f2f5; }
+.profile-page { min-height: 100vh; background: #ffffff; }
 
+/* 顶部横幅：深紫蓝渐变，拉高，三区分组 */
 .profile-header {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(180deg, #060d1a 0%, #0d1e38 55%, #16324f 100%);
+  background: linear-gradient(180deg, #221a4a 0%, #12224a 55%, #14263f 100%);
   color: #fff;
-  padding: 26px 20px 22px;
+  padding: 40px 32px 48px;
+  min-height: 240px;
 }
 .profile-scenery {
   position: absolute;
-  left: 0; right: 0; top: 0; bottom: 0;
+  inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
 }
-.profile-header-inner { position: relative; z-index: 1; max-width: 880px; margin: 0 auto; }
-.profile-header-main {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
+.profile-header-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 1080px;
+  margin: 0 auto;
 }
 .profile-header-title {
-  font-size: 1.45rem;
-  font-weight: 700;
-  letter-spacing: 2px;
-  color: #e8c06a;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 18px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #D49A38;
 }
 .profile-back {
   background: transparent;
-  border: 1px solid rgba(232, 192, 106, 0.45);
-  color: #e8c06a;
-  border-radius: 6px;
-  padding: 4px 12px;
-  font-size: 0.8rem;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: rgba(255, 255, 255, 0.85);
+  border-radius: 16px;
+  padding: 5px 16px;
+  font-size: 14px;
   letter-spacing: 0;
   cursor: pointer;
+  transition: all 0.2s;
 }
-.profile-back:hover { background: rgba(232, 192, 106, 0.12); }
-.profile-header-user { display: flex; align-items: center; gap: 12px; }
-.profile-header-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 0;
-}
-.profile-header-main {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  margin-top: 12px;
-}
-.profile-header-left { display: flex; align-items: center; gap: 20px; }
+.profile-back:hover { color: #D49A38; border-color: #D49A38; }
 
+/* 主体三区：左标题在上，中容量，右用户 */
+.profile-header-body {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 48px;
+  margin-top: 36px;
+}
+.profile-capacity { flex: 1; max-width: 520px; }
+.capacity-text { font-size: 14px; color: rgba(255, 255, 255, 0.85); margin-bottom: 10px; }
+.capacity-bar {
+  height: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.capacity-fill {
+  height: 100%;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #b8860b, #e8c06a);
+}
+.capacity-note { margin-top: 10px; font-size: 12px; color: rgba(255, 255, 255, 0.5); }
+.capacity-note.warn { color: #e8c06a; }
+.vip-link {
+  background: #e8c06a;
+  color: #33250a;
+  border: none;
+  border-radius: 6px;
+  padding: 3px 12px;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+  margin-left: 10px;
+}
+
+.profile-user { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
 .profile-avatar {
   position: relative;
-  width: 48px;
-  height: 48px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
   overflow: hidden;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.2rem;
+  font-size: 1.5rem;
   font-weight: 700;
   color: #e8c06a;
-  background: rgba(232, 192, 106, 0.12);
-  border: 1.5px solid rgba(232, 192, 106, 0.6);
+  background: rgba(232, 192, 106, 0.1);
+  border: 2px solid rgba(232, 192, 106, 0.55);
 }
 .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .profile-avatar-edit {
   position: absolute;
   left: 0; right: 0; bottom: 0;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0, 0, 0, 0.5);
   color: #fff;
-  font-size: 0.75rem;
+  font-size: 11px;
   text-align: center;
-  padding: 3px 0;
+  padding: 2px 0;
 }
-.profile-phone { font-size: 1rem; font-weight: 700; color: #fff; text-align: right; }
-.profile-username { margin-top: 2px; color: rgba(255, 255, 255, 0.6); font-size: 0.78rem; text-align: right; }
+.profile-id { text-align: left; }
+.profile-phone { font-size: 16px; font-weight: 700; color: #fff; }
+.profile-username { margin-top: 6px; font-size: 14px; color: rgba(255, 255, 255, 0.65); }
 
-.capacity { margin-top: 18px; }
-.capacity-text { font-size: 0.85rem; color: rgba(255, 255, 255, 0.75); margin-bottom: 6px; }
-.capacity-bar { height: 6px; background: rgba(255, 255, 255, 0.14); border-radius: 3px; overflow: hidden; }
-.capacity-fill { height: 100%; background: linear-gradient(90deg, #b8860b, #e8c06a); }
-.capacity-warn { margin-top: 8px; color: #e8c06a; font-size: 0.85rem; }
-.vip-link { background: #e8c06a; color: #3a2a05; border: none; border-radius: 6px; padding: 3px 10px; font-weight: 700; cursor: pointer; margin-left: 8px; }
+/* 白底内容区 */
+.profile-main {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 24px 32px 80px;
+}
 
-.profile-stats-row { display: flex; justify-content: space-around; }
-.profile-stats-row .profile-stat { text-align: center; }
-.profile-stats-row .profile-stat b { display: block; font-size: 1.3rem; font-weight: 700; color: #0d1e38; }
-.profile-stats-row .profile-stat span { font-size: 0.8rem; color: #8a92a0; }
-
-.profile-content { max-width: 880px; margin: -16px auto 0; padding: 0 20px 60px; }
-
-.profile-section {
-  margin-top: 20px;
+/* 统计卡片：三等分 + 分割线 + 图标 */
+.stat-card {
+  display: flex;
   background: #fff;
   border-radius: 12px;
-  padding: 20px 24px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  padding: 24px 0;
 }
-.profile-section-title { color: #2a2f45; font-size: 1.05rem; margin-bottom: 14px; }
+.stat-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border-right: 1px solid #eef0f3;
+}
+.stat-col:last-child { border-right: none; }
+.stat-num { font-size: 28px; font-weight: 700; color: #333; line-height: 1.1; }
+.stat-label { font-size: 14px; color: #999; }
 
-.account-list { display: flex; flex-direction: column; }
-.account-row {
+/* 账号设置卡片 */
+.profile-card {
+  margin-top: 28px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  padding: 24px;
+}
+.card-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #333;
+  margin-bottom: 16px;
+}
+.form-row {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 12px 0;
-  border-bottom: 1px solid #f0f0f0;
+  min-height: 44px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f2f3f5;
 }
-.account-row:last-child { border-bottom: none; }
-.account-label { width: 90px; color: #6b7280; font-size: 0.9rem; flex-shrink: 0; }
-.account-value { flex: 1; color: #1a2733; }
-.account-bound { color: #2a2f45; font-weight: 600; }
-.icon-btn { background: none; border: none; cursor: pointer; font-size: 1.1rem; color: #6b7280; }
-.icon-btn:hover { color: #5b2d9e; }
-.username-edit { display: flex; flex-direction: column; gap: 10px; }
+.form-row:last-of-type { border-bottom: none; }
+.form-label { width: 80px; flex-shrink: 0; font-size: 14px; color: #666; }
+.form-value { flex: 1; }
+.value-text { font-size: 14px; color: #333; }
+.bind-phone { display: flex; flex-direction: column; gap: 8px; max-width: 420px; }
+.username-edit { display: flex; flex-direction: column; gap: 10px; max-width: 420px; }
 .username-edit-actions { display: flex; justify-content: flex-end; }
-
-.profile-grid { display: flex; gap: 12px; }
-.profile-item {
-  flex: 1;
-  background: #f7f8fa;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  padding: 16px;
-  color: #2a2f45;
+.icon-btn {
+  background: none;
+  border: none;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  padding: 4px;
+}
+.icon-btn:hover svg { stroke: #D49A38; }
+.profile-note {
+  margin-top: 16px;
+  font-size: 12px;
+  color: #999;
   text-align: center;
-  font-size: 0.9rem;
 }
-.profile-item:hover { border-color: #5b2d9e; }
-.profile-note { margin-top: 16px; color: #9aa0aa; font-size: 0.8rem; }
 
-/* 白底内容区里的输入框/按钮改为浅色 */
-.profile-content .input {
+/* 白底区输入框/按钮配色 */
+.profile-main .input {
   background: #fff;
-  border: 1px solid #d1d5db;
-  color: #1a2733;
+  border: 1px solid #dcdfe6;
+  color: #333;
 }
-.profile-content .input:focus { border-color: #5b2d9e; }
-.profile-content .btn-ghost { color: #5b2d9e; border-color: #5b2d9e; }
+.profile-main .input:focus { border-color: #D49A38; }
+.profile-main .btn-ghost { color: #D49A38; border-color: #D49A38; }
+.profile-main .btn-primary {
+  background: linear-gradient(90deg, #d4a017, #e8c06a);
+  color: #33250a;
+  box-shadow: none;
+}
 
 /* ── 右下角悬浮按钮：圆钮 hover 自身展开成金色胶囊 ────────── */
 .float-btns {
@@ -418,7 +464,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0;
   height: 48px;
   width: 48px;
   border-radius: 24px;
