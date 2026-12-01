@@ -18,21 +18,31 @@ export function getUserInfo() {
 }
 
 async function request(path, options = {}) {
+  const method = (options.method || 'GET').toUpperCase();
+  console.log(`[api] ${method} ${path}`);
   const headers = { ...(options.headers || {}), 'x-token': getToken() };
   const res = await fetch(BASE + path, { ...options, headers });
   if (res.status === 401) {
+    console.warn('[api] 401 未登录或登录已过期，已清除 token');
     clearToken();
     const err = new Error('未登录或登录已过期');
     err.status = 401;
     throw err;
   }
   if (!res.ok) {
+    console.error(`[api] ${method} ${path} -> HTTP ${res.status}`);
     const err = new Error('HTTP ' + res.status);
     err.status = res.status;
     throw err;
   }
   const ct = res.headers.get('content-type') || '';
-  if (ct.includes('application/json')) return res.json();
+  if (ct.includes('application/json')) {
+    const data = await res.json();
+    if (data.code !== 0) {
+      console.warn(`[api] ${method} ${path} -> code=${data.code} msg=${data.msg || ''}`);
+    }
+    return data;
+  }
   return res;
 }
 
@@ -90,6 +100,7 @@ export function upload(file, onProgress) {
       try {
         const r = JSON.parse(xhr.responseText);
         if (xhr.status === 401) {
+          console.warn('[api] 上传 401 未登录');
           clearToken();
           const err = new Error('未登录或登录已过期');
           err.status = 401;
@@ -97,23 +108,28 @@ export function upload(file, onProgress) {
           return;
         }
         if (r.code !== 0) {
+          console.error(`[api] 上传失败 code=${r.code} msg=${r.msg || ''}`);
           reject(new Error(r.msg || '上传失败'));
           return;
         }
+        console.log(`[api] 上传完成 file_id=${r.file_id}`);
         resolve(r);
       } catch (e) {
+        console.error('[api] 上传解析响应失败', e);
         reject(e);
       }
     };
-    xhr.onerror = () => reject(new Error('上传失败'));
+    xhr.onerror = () => { console.error('[api] 上传网络错误'); reject(new Error('上传失败')); };
     xhr.send(file);
   });
 }
 
 // 下载：fetch 二进制后触发浏览器保存；错误响应（JSON）会抛错而非保存
 export async function downloadFile(id, filename) {
+  console.log(`[api] GET /download/${id}`);
   const res = await fetch(BASE + '/download/' + id, { headers: { 'x-token': getToken() } });
   if (res.status === 401) {
+    console.warn('[api] 下载 401 未登录');
     clearToken();
     const err = new Error('未登录或登录已过期');
     err.status = 401;
@@ -122,9 +138,10 @@ export async function downloadFile(id, filename) {
   const ct = res.headers.get('content-type') || '';
   if (ct.includes('application/json')) {
     const r = await res.json();
+    console.error(`[api] 下载失败 code=${r.code} msg=${r.msg || ''}`);
     throw new Error(r.msg || '下载失败');
   }
-  if (!res.ok) throw new Error('HTTP ' + res.status);
+  if (!res.ok) { console.error(`[api] 下载 HTTP ${res.status}`); throw new Error('HTTP ' + res.status); }
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

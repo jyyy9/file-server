@@ -38,6 +38,7 @@ export default function Main({ go }) {
   const displayName = userInfo.username || userInfo.phone || '用户'
 
   const handleError = (e) => {
+    console.error('[main] 错误:', e)
     if (e && e.status === 401) {
       clearToken()
       go('welcome')
