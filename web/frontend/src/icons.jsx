@@ -36,28 +36,22 @@ export function TrashIcon(p) {
 export function ArchiveIcon(p) {
   return <Svg {...p}><rect x="3" y="4" width="18" height="5" rx="1" /><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9" /><path d="M10 13h4" /></Svg>
 }
-// 站点标识：地球 + 树（与 favicon 一致）
+// 站点标识：地球（与 favicon 一致）
 export function LogoMark({ size = 24 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" style={{ flexShrink: 0 }}>
       <defs>
-        <radialGradient id="lm-g" cx="36%" cy="30%" r="78%">
+        <radialGradient id="lm-g" cx="35%" cy="28%" r="80%">
           <stop offset="0%" stopColor="#FFFFFF" />
           <stop offset="55%" stopColor="#DFF3FF" />
           <stop offset="100%" stopColor="#B8E0F9" />
         </radialGradient>
-        <linearGradient id="lm-t" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#2F7AB1" />
-          <stop offset="100%" stopColor="#163A5F" />
-        </linearGradient>
       </defs>
-      <circle cx="50" cy="26" r="15" fill="#DFF3FF" stroke="#163A5F" strokeWidth="3" />
-      <circle cx="42" cy="21" r="4" fill="#FFFFFF" opacity="0.9" />
-      <rect x="46.5" y="30" width="7" height="16" rx="2.5" fill="url(#lm-t)" />
-      <circle cx="50" cy="63" r="29" fill="url(#lm-g)" stroke="#163A5F" strokeWidth="3" />
-      <ellipse cx="50" cy="63" rx="29" ry="10.5" fill="none" stroke="#B8E0F9" strokeWidth="2" />
-      <ellipse cx="50" cy="63" rx="17" ry="29" fill="none" stroke="#B8E0F9" strokeWidth="2" />
-      <line x1="21" y1="63" x2="79" y2="63" stroke="#DFF3FF" strokeWidth="2" />
+      <circle cx="50" cy="50" r="41" fill="url(#lm-g)" stroke="#163A5F" strokeWidth="4" />
+      <ellipse cx="50" cy="50" rx="41" ry="15.5" fill="none" stroke="#2F7AB1" strokeWidth="2.2" opacity="0.75" />
+      <ellipse cx="50" cy="50" rx="16" ry="41" fill="none" stroke="#2F7AB1" strokeWidth="2.2" opacity="0.75" />
+      <line x1="9" y1="50" x2="91" y2="50" stroke="#2F7AB1" strokeWidth="2.2" opacity="0.75" />
+      <path d="M26 24a32 32 0 0 1 14-8" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" opacity="0.9" />
     </svg>
   )
 }
