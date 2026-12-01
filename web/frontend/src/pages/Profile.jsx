@@ -158,9 +158,7 @@ export default function Profile({ go }) {
           </g>
         </svg>
 
-        {/* 太阳 / 月亮 / 星星：固定像素尺寸 + 百分比定位，保持原比例 */}
-        <div className="deco-sun" />
-        <div className="deco-moon" />
+        {/* 星星装饰：固定像素尺寸 + 百分比定位，保持原比例 */}
         <span className="deco-star" style={{ left: '9%', top: '20%', width: 3, height: 3 }} />
         <span className="deco-star" style={{ left: '26%', top: '46%', width: 2, height: 2 }} />
         <span className="deco-star" style={{ left: '43%', top: '16%', width: 2, height: 2 }} />
