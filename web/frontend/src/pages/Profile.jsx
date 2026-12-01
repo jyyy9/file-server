@@ -13,6 +13,34 @@ function formatSize(bytes) {
   return (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB'
 }
 
+function PencilIcon() {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#4b5563" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  )
+}
+
+function ChatIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+      <circle cx="9" cy="10" r="0.5" fill="currentColor" />
+      <circle cx="15" cy="10" r="0.5" fill="currentColor" />
+    </svg>
+  )
+}
+
+function MailIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="2" y="4" width="20" height="16" rx="2" />
+      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+    </svg>
+  )
+}
+
 export default function Profile({ go }) {
   const [files, setFiles] = useState([])
   const [avatar, setAvatarState] = useState(getAvatar())
@@ -24,6 +52,7 @@ export default function Profile({ go }) {
   const [editing, setEditing] = useState(false)
   const [msg, setMsg] = useState('')
   const [showVip, setShowVip] = useState(false)
+  const [floatMsg, setFloatMsg] = useState('')
   const fileInput = useRef(null)
 
   const hasPhone = !!userInfo.phone
@@ -85,6 +114,14 @@ export default function Profile({ go }) {
   return (
     <div className="profile-page">
       <header className="profile-header">
+        <svg className="profile-scenery" viewBox="0 0 1200 280" preserveAspectRatio="none">
+          <circle cx="1060" cy="62" r="32" fill="#ffe9a8" opacity="0.8" />
+          <path d="M150 52 a24 24 0 1 0 28 38 a19 19 0 0 1 -28 -38 z" fill="#dfe9ff" opacity="0.8" />
+          <path d="M0 250 L220 130 L430 250 Z" fill="rgba(255,255,255,0.06)" />
+          <path d="M300 255 L560 120 L830 255 Z" fill="rgba(255,255,255,0.09)" />
+          <path d="M700 255 L950 150 L1200 255 Z" fill="rgba(255,255,255,0.12)" />
+        </svg>
+
         <div className="profile-header-bar">
           <div className="logo">树洞存储</div>
           <button className="btn btn-ghost" onClick={() => go('main')}>返回网盘</button>
@@ -103,8 +140,8 @@ export default function Profile({ go }) {
             </div>
           </div>
           <div className="profile-header-right">
-            <div className="profile-stat"><b>{files.length}</b> 文件数</div>
-            <div className="profile-stat"><b>{formatSize(totalSize)}</b> 已用空间</div>
+            <div className="profile-stat"><b>{files.length}</b><span>文件数</span></div>
+            <div className="profile-stat"><b>{formatSize(totalSize)}</b><span>已用空间</span></div>
           </div>
         </div>
 
@@ -158,34 +195,41 @@ export default function Profile({ go }) {
                 )}
               </div>
               <button className="icon-btn" title="修改用户名" onClick={() => { setNewUsername(userInfo.username || ''); setEditing(!editing) }}>
-                {editing ? '×' : '✏️'}
+                <PencilIcon />
               </button>
             </div>
           </div>
           <div className="error">{msg}</div>
         </section>
 
-        <section className="profile-section">
-          <h2 className="profile-section-title">快捷入口</h2>
-          <div className="profile-grid">
-            <div className="profile-item" onClick={() => go('main')}>📁 我的文件</div>
-            <div className="profile-item" onClick={() => go('main')}>🗑 回收站</div>
-            <div className="profile-item" onClick={() => go('main')}>⬆ 上传文件</div>
-          </div>
-        </section>
-
         <p className="profile-note">免费用户容量 1GB；头像保存在本地浏览器，手机号/用户名修改会写入后端数据库。</p>
+      </div>
+
+      <div className="float-btns">
+        <button className="float-feedback" onClick={() => setFloatMsg('在线反馈功能未接入（演示）')}>
+          <ChatIcon /> 在线反馈
+        </button>
+        <button className="float-mail" onClick={() => setFloatMsg('联系我们功能未接入（演示）')}>
+          <MailIcon />
+        </button>
       </div>
 
       {showVip && (
         <div className="modal-overlay" onClick={() => setShowVip(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <h2 className="modal-title">升级 VIP</h2>
-            <p style={{ color: '#9fb3d1', lineHeight: 1.7 }}>
-              免费用户容量上限 1GB，升级 VIP 可扩容。<br />
-              （演示项目，VIP 支付功能未接入）
-            </p>
+            <p style={{ color: '#9fb3d1', lineHeight: 1.7 }}>免费用户容量上限 1GB，升级 VIP 可扩容。<br />（演示项目，VIP 支付功能未接入）</p>
             <button className="btn btn-primary btn-block" onClick={() => setShowVip(false)}>知道了</button>
+          </div>
+        </div>
+      )}
+
+      {floatMsg && (
+        <div className="modal-overlay" onClick={() => setFloatMsg('')}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h2 className="modal-title">提示</h2>
+            <p style={{ color: '#9fb3d1', lineHeight: 1.7 }}>{floatMsg}</p>
+            <button className="btn btn-primary btn-block" onClick={() => setFloatMsg('')}>知道了</button>
           </div>
         </div>
       )}

@@ -254,10 +254,20 @@
 .profile-page { min-height: 100vh; background: #f0f2f5; }
 
 .profile-header {
-  background: linear-gradient(135deg, #3b1d6e 0%, #5b2d9e 60%, #7a3bb8 100%);
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #0b2a5b 0%, #1a4a8a 60%, #3d78b8 100%);
   color: #fff;
   padding: 0 32px 28px;
 }
+.profile-scenery {
+  position: absolute;
+  left: 0; right: 0; top: 0; bottom: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.profile-header-bar, .profile-header-main, .capacity { position: relative; z-index: 1; }
 .profile-header-bar {
   display: flex;
   align-items: center;
@@ -304,7 +314,8 @@
 
 .profile-header-right { display: flex; gap: 36px; }
 .profile-stat { text-align: center; color: #fff; }
-.profile-stat b { display: block; font-size: 1.4rem; font-weight: 700; }
+.profile-stat b { font-size: 1.35rem; font-weight: 700; }
+.profile-stat span { display: block; font-size: 0.78rem; color: rgba(255, 255, 255, 0.8); margin-top: 2px; }
 
 .capacity { margin-top: 22px; max-width: 620px; }
 .capacity-text { font-size: 0.9rem; color: rgba(255, 255, 255, 0.9); margin-bottom: 6px; }
@@ -364,3 +375,43 @@
 }
 .profile-content .input:focus { border-color: #5b2d9e; }
 .profile-content .btn-ghost { color: #5b2d9e; border-color: #5b2d9e; }
+
+/* ── 右下角悬浮按钮 ─────────────────────── */
+.float-btns {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  z-index: 100;
+}
+.float-feedback {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fdf6e3;
+  color: #c8901a;
+  border: none;
+  border-radius: 999px;
+  padding: 10px 18px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  font-weight: 600;
+}
+.float-feedback:hover { color: #fff; background: #d4a017; }
+.float-mail {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #fff;
+  color: #7a8088;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+}
+.float-mail:hover { color: #fff; background: #d4a017; }
